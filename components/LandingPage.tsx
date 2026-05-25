@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Cow, Zap } from "lucide-react";
+import { Beef } from "lucide-react";
 import AnimatedText from "@/components/AnimatedText";
 
 interface LandingPageProps {
@@ -43,7 +43,7 @@ export default function LandingPage({ title, subtitle, description }: LandingPag
           </motion.p>
           <div className="mt-12 flex items-center justify-center gap-4 sm:justify-start">
             <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-green-400/10 text-green-200 shadow-[0_0_30px_rgba(34,197,94,0.2)]">
-              <Cow size={24} strokeWidth={1.5} />
+              <Beef size={24} strokeWidth={1.5} />
             </span>
             <span className="text-sm text-slate-400">Sistema moderno de gestión bovina para fincas empresariales.</span>
           </div>
