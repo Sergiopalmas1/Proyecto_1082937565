@@ -29,7 +29,12 @@
       "Bash(curl -m 15 -s -o /dev/null -w \"/api/dashboard: %{http_code}\\\\n\" -b /tmp/sigbovino_cookies.txt http://localhost:3002/api/dashboard)",
       "Bash(curl -m 15 -s -o /dev/null -w \"/admin/db-setup: %{http_code}\\\\n\" -b /tmp/sigbovino_cookies.txt http://localhost:3002/admin/db-setup)",
       "Bash(curl -m 15 -s -o /dev/null -w \"/admin/audit: %{http_code}\\\\n\" -b /tmp/sigbovino_cookies.txt http://localhost:3002/admin/audit)",
-      "Bash(curl -m 15 -s -o /dev/null -w \"/cattle/new: %{http_code}\\\\n\" -b /tmp/sigbovino_cookies.txt http://localhost:3002/cattle/new)"
+      "Bash(curl -m 15 -s -o /dev/null -w \"/cattle/new: %{http_code}\\\\n\" -b /tmp/sigbovino_cookies.txt http://localhost:3002/cattle/new)",
+      "Bash(curl -m 60 -s -X POST http://localhost:3002/api/system/seed -b /tmp/sigbovino_cookies.txt -w \"\\\\nHTTP %{http_code}\\\\n\")",
+      "Bash(curl -m 15 -s -b /tmp/sigbovino_cookies.txt http://localhost:3002/api/dashboard)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\)['data']; print\\('counts:', d.get\\('counts'\\)\\); print\\('milk today:', d.get\\('milk',{}\\).get\\('today'\\), 'L'\\); print\\('milk 7d:', d.get\\('milk',{}\\).get\\('last7d'\\), 'L'\\); print\\('milk 30d:', d.get\\('milk',{}\\).get\\('last30d'\\), 'L'\\); print\\('trend points:', len\\(d.get\\('milk',{}\\).get\\('trend',[]\\)\\)\\); print\\('top producers:', len\\(d.get\\('top_producers',[]\\)\\)\\); print\\('alerts:', d.get\\('alerts'\\)\\); print\\('pending:', d.get\\('pending'\\)\\)\")",
+      "Bash(curl -m 15 -s -o /dev/null -w \"/cattle/[id]/edit \\(via dashboard cattle list first\\): redirect 307 expected without auth\\\\n\" http://localhost:3002/cattle/some-id/edit)",
+      "Bash(curl -m 15 -s -b /tmp/sigbovino_cookies.txt \"http://localhost:3002/api/cattle\")"
     ]
   }
 }

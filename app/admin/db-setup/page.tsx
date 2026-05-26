@@ -38,9 +38,13 @@ export default function DbSetupPage() {
   const [diag, setDiag] = useState<Diagnose | null>(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
+  const [seeding, setSeeding] = useState(false);
   const [confirmBootstrap, setConfirmBootstrap] = useState(false);
   const [confirmModeSwitch, setConfirmModeSwitch] = useState(false);
+  const [confirmSeed, setConfirmSeed] = useState(false);
+  const [confirmPurge, setConfirmPurge] = useState(false);
   const [lastResults, setLastResults] = useState<MigrationResult[] | null>(null);
+  const [seedReport, setSeedReport] = useState<Record<string, number | boolean> | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -96,6 +100,51 @@ export default function DbSetupPage() {
       showToast(e instanceof Error ? e.message : 'Error', 'error');
     } finally {
       setRunning(false);
+    }
+  };
+
+  const runSeed = async () => {
+    setConfirmSeed(false);
+    setSeeding(true);
+    try {
+      const res = await fetch('/api/system/seed', { method: 'POST' });
+      const json = await res.json();
+      if (json.success) {
+        setSeedReport(json.report);
+        showToast(
+          json.report.alreadySeeded
+            ? 'Ya existen datos, seed omitido'
+            : `Demo cargado: ${json.report.cattle} animales, ${json.report.milkRecords} registros`,
+          'success'
+        );
+      } else {
+        showToast(json.error ?? 'Error en seed', 'error');
+      }
+      await loadDiagnose();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Error', 'error');
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  const runPurge = async () => {
+    setConfirmPurge(false);
+    setSeeding(true);
+    try {
+      const res = await fetch('/api/system/seed', { method: 'DELETE' });
+      const json = await res.json();
+      if (json.success) {
+        setSeedReport(null);
+        showToast(`Datos demo borrados: ${Object.values(json.deleted ?? {}).reduce((a: number, b) => a + (b as number), 0)} filas`, 'success');
+      } else {
+        showToast(json.error ?? 'Error al borrar', 'error');
+      }
+      await loadDiagnose();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Error', 'error');
+    } finally {
+      setSeeding(false);
     }
   };
 
@@ -285,6 +334,37 @@ export default function DbSetupPage() {
             <Card noPadding>
               <Card.Header>
                 <div>
+                  <div className="text-sm font-medium text-[var(--ink-primary)]">Datos de demostración</div>
+                  <div className="text-xs text-[var(--ink-secondary)] mt-0.5">
+                    Carga bodegas, animales, vacunas, producción láctea y eventos reproductivos sintéticos para probar el sistema.
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => setConfirmSeed(true)} loading={seeding} disabled={seeding}>
+                    Cargar datos demo
+                  </Button>
+                  <Button variant="danger" size="sm" onClick={() => setConfirmPurge(true)} disabled={seeding}>
+                    Borrar todo
+                  </Button>
+                </div>
+              </Card.Header>
+              {seedReport && (
+                <Card.Body>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                    <SeedStat label="Bodegas" value={seedReport.sheds as number} />
+                    <SeedStat label="Animales" value={seedReport.cattle as number} />
+                    <SeedStat label="Vacunas" value={seedReport.vaccinations as number} />
+                    <SeedStat label="Registros leche" value={seedReport.milkRecords as number} />
+                    <SeedStat label="Tipos vacuna" value={seedReport.vaccineTypes as number} />
+                    <SeedStat label="Eventos repro." value={seedReport.reproductiveEvents as number} />
+                  </div>
+                </Card.Body>
+              )}
+            </Card>
+
+            <Card noPadding>
+              <Card.Header>
+                <div>
                   <div className="text-sm font-medium text-[var(--ink-primary)]">Modo del sistema</div>
                   <div className="text-xs text-[var(--ink-secondary)] mt-0.5">
                     Actualmente en modo <strong>{diag.mode}</strong>. Seed = datos de ejemplo / Live = producción.
@@ -310,6 +390,27 @@ export default function DbSetupPage() {
       />
 
       <ConfirmDialog
+        open={confirmSeed}
+        onClose={() => setConfirmSeed(false)}
+        onConfirm={runSeed}
+        title="¿Cargar datos demo?"
+        description="Creará bodegas, animales, registros de leche, vacunas y eventos reproductivos sintéticos. Es seguro re-ejecutar: detecta si ya hay datos."
+        confirmLabel="Cargar"
+        cancelLabel="Cancelar"
+      />
+
+      <ConfirmDialog
+        open={confirmPurge}
+        onClose={() => setConfirmPurge(false)}
+        onConfirm={runPurge}
+        title="¿Borrar TODOS los datos?"
+        description="Esto eliminará animales, bodegas, leche, vacunas y eventos reproductivos. Los usuarios y la auditoría se conservan. Esta acción no se puede deshacer."
+        confirmLabel="Borrar todo"
+        cancelLabel="Cancelar"
+        variant="danger"
+      />
+
+      <ConfirmDialog
         open={confirmModeSwitch}
         onClose={() => setConfirmModeSwitch(false)}
         onConfirm={toggleMode}
@@ -320,6 +421,15 @@ export default function DbSetupPage() {
         variant="danger"
       />
     </AppLayout>
+  );
+}
+
+function SeedStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex items-center justify-between p-2 rounded-md bg-[var(--bg-subtle)]">
+      <span className="text-xs text-[var(--ink-secondary)]">{label}</span>
+      <span className="text-sm font-semibold tabular-nums text-[var(--ink-primary)]">{value}</span>
+    </div>
   );
 }
 
