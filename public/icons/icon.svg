@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0A0A0A"/>
+  <g transform="translate(96 96)">
+    <!-- Bovine head silhouette in accent green -->
+    <path d="M160 0c44 0 80 36 80 80v32c20 4 36 22 36 44v8c0 24-20 44-44 44h-8c-2 60-46 108-104 108-58 0-102-48-104-108h-8c-24 0-44-20-44-44v-8c0-22 16-40 36-44V80C0 36 36 0 80 0c20 0 38 8 52 20C146 8 164 0 184 0h-24z" fill="#00D26A"/>
+    <!-- Eyes -->
+    <circle cx="124" cy="160" r="10" fill="#0A0A0A"/>
+    <circle cx="196" cy="160" r="10" fill="#0A0A0A"/>
+    <!-- Nose snout -->
+    <ellipse cx="160" cy="216" rx="36" ry="22" fill="#0A0A0A" opacity="0.85"/>
+    <circle cx="148" cy="214" r="4" fill="#00D26A"/>
+    <circle cx="172" cy="214" r="4" fill="#00D26A"/>
+  </g>
+</svg>

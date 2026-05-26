@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { MilkProductionWithCattle, ProductionAlertWithCattle, SafeUser } from '@/lib/types';
+import { queueMilk } from '@/lib/offlineMilk';
 
 interface FemaleCattle {
   id: string;
@@ -127,34 +128,53 @@ function MilkProductionPageContent({ user }: { user: SafeUser }) {
     return productions.find(p => p.cattle_id === cattleId);
   };
 
-  // Registrar producción
+  // Registrar producción (con fallback offline a IndexedDB)
   const registerProduction = async (cattleId: string, liters: number) => {
     if (liters < 0 || liters > 60) return;
 
     setSaving(prev => ({ ...prev, [cattleId]: true }));
 
+    const payload = {
+      cattle_id: cattleId,
+      production_date: selectedDate,
+      shift: selectedShift,
+      liters,
+    };
+
+    // Sin conexión: encola y termina
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      try {
+        await queueMilk({ ...payload, created_at: new Date().toISOString() });
+      } catch (e) {
+        console.error('[milk] queue offline failed:', e);
+      }
+      setSaving(prev => ({ ...prev, [cattleId]: false }));
+      return;
+    }
+
     try {
       const response = await fetch('/api/milk', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          cattle_id: cattleId,
-          production_date: selectedDate,
-          shift: selectedShift,
-          liters,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (response.ok) {
-        await loadProductions(); // Recargar producciones
-        await loadAlerts(); // Recargar alertas por si se generó una
+        await loadProductions();
+        await loadAlerts();
       } else {
         const error = await response.json();
-        alert(error.error || 'Error registrando producción');
+        console.warn('[milk] server error, queuing offline:', error);
+        await queueMilk({ ...payload, created_at: new Date().toISOString() });
       }
     } catch (error) {
-      console.error('Error:', error);
-      alert('Error registrando producción');
+      // Network error → encolar
+      console.warn('[milk] network failed, queuing offline:', error);
+      try {
+        await queueMilk({ ...payload, created_at: new Date().toISOString() });
+      } catch (qe) {
+        console.error('[milk] queue offline failed:', qe);
+      }
     } finally {
       setSaving(prev => ({ ...prev, [cattleId]: false }));
     }

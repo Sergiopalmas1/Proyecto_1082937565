@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui";
+import { PwaRegister } from "@/components/layout/PwaRegister";
 
 export const dynamic = 'force-dynamic';
 
@@ -18,9 +19,25 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SIG Bovino — Gestión de Ganado",
-  description: "Sistema de inventario y gestión bovina para fincas empresariales",
-  authors: [{ name: "Sergio Palma", url: "https://vercel.com" }],
+  title: "SIGBOVINO — Gestión de Ganado",
+  description: "Sistema integral de gestión bovina para fincas empresariales",
+  authors: [{ name: "Sergio Palma" }],
+  applicationName: "SIGBOVINO",
+  appleWebApp: {
+    capable: true,
+    title: "SIGBOVINO",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: "/icons/icon.svg",
+    apple: "/icons/icon.svg",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#00D26A",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -35,7 +52,10 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
     >
       <body className="min-h-full bg-[var(--bg-base)] text-[var(--ink-primary)]">
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          {children}
+          <PwaRegister />
+        </ToastProvider>
       </body>
     </html>
   );
