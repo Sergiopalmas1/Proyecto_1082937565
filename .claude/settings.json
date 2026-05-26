@@ -20,7 +20,16 @@
       "Bash(curl -m 30 -s -o /dev/null -w \"/vaccinations/new %{http_code}\\\\n\" http://localhost:3002/vaccinations/new)",
       "Bash(curl -m 30 -s -o /dev/null -w \"/manifest.webmanifest %{http_code}\\\\n\" http://localhost:3002/manifest.webmanifest)",
       "Bash(curl -m 10 -s -o /dev/null -w \"ROOT: %{http_code}\\\\n\" http://localhost:3002/)",
-      "Bash(kill 37946)"
+      "Bash(kill 37946)",
+      "Bash(pkill -f \"proyecto_sergio.*next dev\")",
+      "Bash(curl -m 3 -s -o /dev/null http://localhost:3000/ http://localhost:3001/ http://localhost:3002/)",
+      "Bash(curl -m 15 -s -o /dev/null -w \"Login page \\(esperando 200\\): %{http_code}\\\\n\" http://localhost:3002/login)",
+      "Bash(curl -m 15 -s -X POST http://localhost:3002/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@sigbovino.app\",\"password\":\"Sigbovino2026!\"}' -c /tmp/sigbovino_cookies.txt -o /tmp/sigbovino_login.json -w \"HTTP %{http_code}\\\\n\")",
+      "Bash(curl -m 15 -s -o /dev/null -w \"/dashboard: %{http_code}\\\\n\" -b /tmp/sigbovino_cookies.txt http://localhost:3002/dashboard)",
+      "Bash(curl -m 15 -s -o /dev/null -w \"/api/dashboard: %{http_code}\\\\n\" -b /tmp/sigbovino_cookies.txt http://localhost:3002/api/dashboard)",
+      "Bash(curl -m 15 -s -o /dev/null -w \"/admin/db-setup: %{http_code}\\\\n\" -b /tmp/sigbovino_cookies.txt http://localhost:3002/admin/db-setup)",
+      "Bash(curl -m 15 -s -o /dev/null -w \"/admin/audit: %{http_code}\\\\n\" -b /tmp/sigbovino_cookies.txt http://localhost:3002/admin/audit)",
+      "Bash(curl -m 15 -s -o /dev/null -w \"/cattle/new: %{http_code}\\\\n\" -b /tmp/sigbovino_cookies.txt http://localhost:3002/cattle/new)"
     ]
   }
 }
