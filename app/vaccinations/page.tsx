@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { SyringeIcon, AlertIcon, CheckIcon, PlusIcon } from '@/components/ui/Icons';
 import { SafeUser, VaccineType, VaccinationWithCattle, VaccinationAlert } from '@/lib/types';
 
@@ -221,11 +222,8 @@ export default function VaccinationsPage() {
 
   if (authLoading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--page-background)] text-[var(--text-primary)]">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-[var(--text-primary)]">Cargando información...</p>
-        </div>
+      <div className="min-h-screen px-4 md:px-6 py-4 bg-[var(--bg-base)]">
+        <PageSkeleton variant="list" />
       </div>
     );
   }

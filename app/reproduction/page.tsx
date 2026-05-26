@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { Card, Button, Badge, EmptyState, Table, Thead, Tbody, Tr, Th, Td } from '@/components/ui';
 import { ReproductiveEvent, ReproductiveEventType, ReproductiveStatusItem, SafeUser } from '@/lib/types';
 
@@ -169,6 +170,14 @@ export default function ReproductionPage() {
   };
 
   const selectedAnimalIndex = animals.findIndex(item => item.cattle_id === selectedAnimal?.cattle_id);
+
+  if (!user) {
+    return (
+      <div className="min-h-screen px-4 md:px-6 py-4 bg-[var(--bg-base)]">
+        <PageSkeleton variant="list" />
+      </div>
+    );
+  }
 
   return (
     <AppLayout user={user as SafeUser}>

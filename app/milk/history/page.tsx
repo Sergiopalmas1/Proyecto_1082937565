@@ -161,11 +161,13 @@ export default function MilkHistoryPage() {
     setFilters(INITIAL_FILTERS);
   }
 
-  // TODO: Implementar exportación a Excel.
-  // Posible ruta: GET /api/milk/export?...&format=xlsx (no existe aún).
-  // Mientras tanto el botón permanece deshabilitado.
   function handleExport() {
-    showToast('Exportación a Excel próximamente', 'info');
+    const params = new URLSearchParams();
+    if (filters.cattle_id) params.set('cattleId', filters.cattle_id);
+    if (filters.startDate) params.set('startDate', filters.startDate);
+    if (filters.endDate) params.set('endDate', filters.endDate);
+    if (filters.shift) params.set('shift', filters.shift);
+    window.open(`/api/milk/export?${params.toString()}`, '_blank');
   }
 
   if (authLoading || !user) {
@@ -200,8 +202,8 @@ export default function MilkHistoryPage() {
             variant="secondary"
             leftIcon={<Download className="w-3.5 h-3.5" />}
             onClick={handleExport}
-            disabled
-            title="Exportación a Excel próximamente"
+            disabled={loading || productions.length === 0}
+            title={productions.length === 0 ? 'Sin registros para exportar' : 'Descargar registros como XLSX'}
           >
             Exportar Excel
           </Button>

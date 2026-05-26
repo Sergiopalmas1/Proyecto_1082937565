@@ -2,13 +2,16 @@ import Link from 'next/link';
 
 export default function NotFoundPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F5EFE0] px-4 py-20">
-      <div className="max-w-xl w-full rounded-3xl border border-[#D4C7B0] bg-white p-8 text-center shadow-lg">
-        <h1 className="text-4xl font-bold text-[#1F3A0D] mb-4">404</h1>
-        <p className="text-gray-700 mb-6">No se encontró la página que estás buscando.</p>
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-base)] px-4 py-20">
+      <div className="max-w-md w-full text-center">
+        <div className="font-mono text-7xl font-semibold text-[var(--accent-default)] tabular-nums mb-2">404</div>
+        <h1 className="text-xl font-semibold text-[var(--ink-primary)] mb-2">Página no encontrada</h1>
+        <p className="text-sm text-[var(--ink-secondary)] mb-6">
+          La ruta que buscas no existe o fue movida. Puede que el animal o recurso al que querías llegar haya sido eliminado.
+        </p>
         <Link
           href="/dashboard"
-          className="inline-flex px-5 py-3 rounded-lg bg-green-700 text-white font-medium hover:bg-green-800"
+          className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-[var(--radius-md)] bg-[var(--accent-default)] hover:bg-[var(--accent-hover)] text-sm font-medium text-[var(--ink-on-accent)] transition-colors"
         >
           Volver al dashboard
         </Link>

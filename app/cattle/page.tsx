@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, Suspense, ChangeEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { Card, Button, Badge, Table, Thead, Tbody, Tr, Th, Td, EmptyState, Modal, useToast } from '@/components/ui';
 import { CowIcon, StatsIcon, PlusIcon } from '@/components/ui/Icons';
 import { CattleWithDetails, SafeUser } from '@/lib/types';
@@ -18,7 +19,11 @@ const PAGE_SIZE = 50;
 
 export default function CattlePageWrapper() {
   return (
-    <Suspense fallback={<div className="p-8 text-center">Cargando...</div>}>
+    <Suspense fallback={
+      <div className="min-h-screen px-4 md:px-6 py-4 bg-[var(--bg-base)]">
+        <PageSkeleton variant="list" />
+      </div>
+    }>
       <CattlePage />
     </Suspense>
   );
@@ -275,20 +280,17 @@ function CattlePage() {
 
   if (authLoading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--page-background)] text-[var(--text-primary)]">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
-          <p className="text-[var(--text-primary)]">Cargando información...</p>
-        </div>
+      <div className="min-h-screen px-4 md:px-6 py-4 bg-[var(--bg-base)]">
+        <PageSkeleton variant="list" />
       </div>
     );
   }
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
-      </div>
+      <AppLayout user={user}>
+        <PageSkeleton variant="list" />
+      </AppLayout>
     );
   }
 

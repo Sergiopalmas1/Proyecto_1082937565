@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ChevronRight, LogOut, Search } from 'lucide-react';
 import { SafeUser } from '@/lib/types';
 import { ToastProvider } from '@/components/ui';
+import { CommandPalette, useCommandPaletteShortcut } from '@/components/ui/CommandPalette';
 import {
   AppLogo,
   AuditIcon,
@@ -107,6 +108,8 @@ export function AppLayout({ user, children }: AppLayoutProps) {
   const pathname = usePathname();
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  useCommandPaletteShortcut(setCommandOpen);
 
   const primaryNav = user?.role ? primaryNavByRole[user.role] ?? [] : [];
   const showAdminNav = user?.role === 'admin';
@@ -151,6 +154,7 @@ export function AppLayout({ user, children }: AppLayoutProps) {
 
   return (
     <ToastProvider>
+      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} user={user} />
       <div className="min-h-screen flex bg-[var(--bg-base)] text-[var(--ink-primary)]">
         {/* ============ SIDEBAR (desktop) ============ */}
         <aside
@@ -296,9 +300,10 @@ export function AppLayout({ user, children }: AppLayoutProps) {
             </div>
 
             <div className="flex items-center gap-1.5">
-              {/* ⌘K search hint (placeholder) */}
+              {/* ⌘K command palette trigger */}
               <button
                 type="button"
+                onClick={() => setCommandOpen(true)}
                 className={
                   'hidden md:inline-flex items-center gap-2 h-8 px-2.5 ' +
                   'border border-[var(--border-default)] ' +

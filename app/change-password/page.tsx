@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { SafeUser } from '@/lib/types';
 
 export default function ChangePasswordPage() {
@@ -78,12 +79,9 @@ export default function ChangePasswordPage() {
 
   if (loading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F5EFE0' }}>
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-700 mx-auto mb-4"></div>
-          <p style={{ color: '#2D5016' }}>Cargando...</p>
-        </div>
-      </div>
+      <AppLayout user={user!}>
+        <PageSkeleton variant="form" />
+      </AppLayout>
     );
   }
 

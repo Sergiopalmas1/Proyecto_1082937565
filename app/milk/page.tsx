@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { MilkProductionWithCattle, ProductionAlertWithCattle, SafeUser } from '@/lib/types';
 import { queueMilk } from '@/lib/offlineMilk';
 
@@ -37,7 +38,11 @@ export default function MilkProductionPage() {
   }, [router]);
 
   if (!user) {
-    return <div className="p-8 text-center">Cargando...</div>;
+    return (
+      <div className="min-h-screen px-4 md:px-6 py-4 bg-[var(--bg-base)]">
+        <PageSkeleton variant="list" />
+      </div>
+    );
   }
 
   return <MilkProductionPageContent user={user} />;
