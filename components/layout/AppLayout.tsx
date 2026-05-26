@@ -144,10 +144,17 @@ export function AppLayout({ user, children }: AppLayoutProps) {
     router.push('/login');
   };
 
+  // user=null/undefined o sin rol → estado de carga silencioso.
+  // Las páginas que pasan `user!` durante su propio loading dependen de esto
+  // para no parpadear el mensaje "Error: Usuario no válido".
   if (!user || !user.role) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-[var(--ink-primary)]">
-        Error: Usuario no válido
+      <div className="min-h-screen flex bg-[var(--bg-base)]">
+        <aside className="hidden md:block w-[240px] border-r border-[var(--border-default)] bg-[var(--bg-elevated)]" />
+        <div className="flex-1 flex flex-col">
+          <header className="h-14 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]" />
+          <main className="flex-1 px-4 md:px-6 py-4">{children}</main>
+        </div>
       </div>
     );
   }
