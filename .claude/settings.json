@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git pull *)",
+      "Bash(grep -E \"\\\\.tsx$\")",
+      "Bash(git -C /Users/jhonatan/Docker/proyectos_usa/proyecto_sergio ls-files)"
+    ]
+  }
+}

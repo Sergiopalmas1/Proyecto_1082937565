@@ -112,7 +112,6 @@ export const PUT = withAuth(async (request: NextRequest, context: any, user: Saf
 export const DELETE = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
   try {
     const { id } = context.params;
-    const user = context.user;
 
     // Solo admin puede eliminar animales
     if (user.role !== 'admin') {
@@ -147,51 +146,31 @@ export const DELETE = withAuth(async (request: NextRequest, context: any, user: 
 // ============================================
 
 // PATCH /api/cattle/[id]/status - Cambia el estado de un animal
-export async function PATCH(request: NextRequest, context: any) {
-  return withAuth(async (request: NextRequest, context: any) => {
-    try {
-      const { id } = context.params;
-      const user = context.user;
+export const PATCH = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+  try {
+    const { id } = context.params;
 
-      // Solo admin puede cambiar estado
-      if (user.role !== 'admin') {
-        return NextResponse.json(
-          { error: 'No autorizado. Solo administradores pueden cambiar el estado.' },
-          { status: 403 }
-        );
-      }
-
-      const body: StatusChangeRequest = await request.json();
-
-      // Validar con Zod
-      const validatedData = statusChangeSchema.parse(body);
-
-      // Cambiar estado
-      const cattle = await CattleService.changeCattleStatus(id, validatedData, user.id);
-
-      return NextResponse.json(cattle);
-    } catch (error: any) {
-      console.error('Error changing cattle status:', error);
-
-      if (error.message?.includes('encontrado')) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: 404 }
-        );
-      }
-
-      // Error de validación Zod
-      if (error.name === 'ZodError') {
-        return NextResponse.json(
-          { error: 'Datos inválidos', details: error.errors },
-          { status: 400 }
-        );
-      }
-
+    if (user.role !== 'admin') {
       return NextResponse.json(
-        { error: 'Error interno del servidor' },
-        { status: 500 }
+        { error: 'No autorizado. Solo administradores pueden cambiar el estado.' },
+        { status: 403 }
       );
     }
-  })(request, context);
-}
+
+    const body: StatusChangeRequest = await request.json();
+    const validatedData = statusChangeSchema.parse(body);
+    const cattle = await CattleService.changeCattleStatus(id, validatedData, user.id);
+
+    return NextResponse.json(cattle);
+  } catch (error: any) {
+    console.error('Error changing cattle status:', error);
+
+    if (error.message?.includes('encontrado')) {
+      return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    if (error.name === 'ZodError') {
+      return NextResponse.json({ error: 'Datos inválidos', details: error.errors }, { status: 400 });
+    }
+    return NextResponse.json({ error: 'Error interno del servidor' }, { status: 500 });
+  }
+});

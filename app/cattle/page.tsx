@@ -159,22 +159,6 @@ function CattlePage() {
     loadCattle();
   }, [loadCattle]);
 
-  const fetchUser = async () => {
-    try {
-      const response = await fetch('/api/auth/me');
-      if (response.ok) {
-        const userData = await response.json();
-        setUser(userData.user);
-      }
-    } catch (err) {
-      console.error('Error fetching user:', err);
-    }
-  };
-
-  useEffect(() => {
-    fetchUser();
-  }, []);
-
   const resetForm = () => {
     setFormData({
       code: '',
