@@ -3,8 +3,9 @@ import { withRole } from '@/lib/withAuth';
 import { createServerSupabaseClient } from '@/lib/supabase';
 import { createUserSchema } from '@/lib/validators';
 import { generateTemporaryPassword, hashPassword } from '@/lib/auth';
+import { SafeUser } from '@/lib/types';
 
-export const GET = withRole(['admin'])(async (request: NextRequest, context: any, user: any) => {
+export const GET = withRole(['admin'])(async (_request: NextRequest, _context, _user: SafeUser) => {
   const supabase = createServerSupabaseClient();
   const { data, error } = await supabase
     .from('users')
@@ -19,7 +20,7 @@ export const GET = withRole(['admin'])(async (request: NextRequest, context: any
   return NextResponse.json({ success: true, users: data }, { status: 200 });
 });
 
-export const POST = withRole(['admin'])(async (request: NextRequest, context: any, user: any) => {
+export const POST = withRole(['admin'])(async (request: NextRequest, _context, _user: SafeUser) => {
   try {
     const body = await request.json();
     const result = createUserSchema.safeParse(body);

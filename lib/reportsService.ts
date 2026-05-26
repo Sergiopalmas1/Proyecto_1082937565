@@ -183,13 +183,20 @@ export class ReportsService {
     }
 
     // Procesar datos
-    const processedVaccinations = (vaccinations || []).map((v: any) => ({
-      cattle_code: v.cattle?.code || 'N/A',
-      cattle_name: v.cattle?.name || 'Sin nombre',
-      vaccine_name: v.vaccine_type?.name || 'N/A',
+    interface SanitaryRow {
+      cattle?: { code?: string; name?: string };
+      vaccine_type?: { name?: string };
+      applied_date: string;
+      dose?: string;
+      registered_by?: { name?: string };
+    }
+    const processedVaccinations = ((vaccinations ?? []) as SanitaryRow[]).map((v) => ({
+      cattle_code: v.cattle?.code ?? 'N/A',
+      cattle_name: v.cattle?.name ?? 'Sin nombre',
+      vaccine_name: v.vaccine_type?.name ?? 'N/A',
       applied_date: v.applied_date,
-      dose: v.dose || 'N/A',
-      veterinarian: v.registered_by?.name || 'N/A',
+      dose: v.dose ?? 'N/A',
+      veterinarian: v.registered_by?.name ?? 'N/A',
     }));
 
     if (!vaccinations || vaccinations.length === 0) {

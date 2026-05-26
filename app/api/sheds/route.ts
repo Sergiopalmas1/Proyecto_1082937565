@@ -8,7 +8,7 @@ import { SafeUser } from '@/lib/types';
  * GET /api/sheds
  * Obtener lista de bodegas activas con conteo de animales
  */
-export const GET = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+export const GET = withAuth(async (_request: NextRequest, _context, _user: SafeUser) => {
   try {
     const sheds = await getSheds();
     return NextResponse.json({ sheds });

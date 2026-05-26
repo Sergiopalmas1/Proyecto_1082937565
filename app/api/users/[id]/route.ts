@@ -16,7 +16,7 @@ const extractId = (request: NextRequest): { ok: true; id: string } | { ok: false
   return { ok: true, id: parsed.data };
 };
 
-export const GET = withRole(['admin'])(async (request: NextRequest, _context: unknown, _user: unknown) => {
+export const GET = withRole(['admin'])(async (request: NextRequest, _context, _user: SafeUser) => {
   const idResult = extractId(request);
   if (!idResult.ok) return NextResponse.json({ error: idResult.error }, { status: 400 });
   const { id } = idResult;
@@ -33,7 +33,7 @@ export const GET = withRole(['admin'])(async (request: NextRequest, _context: un
   return NextResponse.json({ success: true, user: data }, { status: 200 });
 });
 
-export const PUT = withRole(['admin'])(async (request: NextRequest, _context: unknown, _currentUser: unknown) => {
+export const PUT = withRole(['admin'])(async (request: NextRequest, _context, _currentUser: SafeUser) => {
   const idResult = extractId(request);
   if (!idResult.ok) return NextResponse.json({ error: idResult.error }, { status: 400 });
   const { id } = idResult;
@@ -67,7 +67,7 @@ export const PUT = withRole(['admin'])(async (request: NextRequest, _context: un
   return NextResponse.json({ success: true, user: data }, { status: 200 });
 });
 
-export const DELETE = withRole(['admin'])(async (request: NextRequest, _context: unknown, currentUser: SafeUser) => {
+export const DELETE = withRole(['admin'])(async (request: NextRequest, _context, currentUser: SafeUser) => {
   const idResult = extractId(request);
   if (!idResult.ok) return NextResponse.json({ error: idResult.error }, { status: 400 });
   const { id } = idResult;

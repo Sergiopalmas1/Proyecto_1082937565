@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth, withRole } from '@/lib/withAuth';
+import { withRole } from '@/lib/withAuth';
 import { MilkProductionService } from '@/lib/milkProductionService';
 import { resolveAlertSchema, ResolveAlertRequest } from '@/lib/validators';
+import { SafeUser } from '@/lib/types';
 
 // ============================================
 // API ROUTE: /api/production-alerts
 // ============================================
 
 // GET /api/production-alerts - Lista alertas (solo admin)
-export const GET = withRole(['admin'])(async (request: NextRequest, context: any, user: any) => {
+export const GET = withRole(['admin'])(async (request: NextRequest, _context, _user: SafeUser) => {
   try {
     const { searchParams } = new URL(request.url);
     const resolved = searchParams.get('resolved') === 'true';
@@ -26,7 +27,7 @@ export const GET = withRole(['admin'])(async (request: NextRequest, context: any
 });
 
 // POST /api/production-alerts/resolve - Marca alerta como resuelta (solo admin)
-export const POST = withRole(['admin'])(async (request: NextRequest, context: any, user: any) => {
+export const POST = withRole(['admin'])(async (request: NextRequest, _context, _user: SafeUser) => {
   try {
     const body: ResolveAlertRequest = await request.json();
 

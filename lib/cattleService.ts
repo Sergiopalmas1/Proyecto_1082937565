@@ -444,10 +444,13 @@ export class CattleService {
   /**
    * Calcula los cambios entre dos versiones de un animal
    */
-  private static calculateChanges(oldCattle: any, newCattle: any): Record<string, { from: any; to: any }> {
-    const changes: Record<string, { from: any; to: any }> = {};
+  private static calculateChanges(
+    oldCattle: Partial<Cattle>,
+    newCattle: Partial<Cattle>
+  ): Record<string, { from: unknown; to: unknown }> {
+    const changes: Record<string, { from: unknown; to: unknown }> = {};
 
-    const fields = [
+    const fields: Array<keyof Cattle> = [
       'code', 'name', 'sex', 'birth_date', 'breed', 'color', 'weight_kg',
       'shed_id', 'status', 'status_reason', 'status_date', 'dam_id', 'sire_id',
       'estimated_value', 'photo_path', 'notes'

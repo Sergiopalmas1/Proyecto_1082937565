@@ -10,7 +10,7 @@ import { createServerSupabaseClient } from '@/lib/supabase';
 import { verifyPassword, hashPassword } from '@/lib/auth';
 import { SafeUser } from '@/lib/types';
 
-export const POST = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+export const POST = withAuth(async (request: NextRequest, _context, user: SafeUser) => {
   try {
     // 1. Validar body
     const body = await request.json();

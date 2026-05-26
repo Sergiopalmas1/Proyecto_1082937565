@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth, withRole } from '@/lib/withAuth';
+import { withAuth, withRole, RouteHandlerContext } from '@/lib/withAuth';
 import { updateShedSchema } from '@/lib/validators';
 import { getShedById, updateShed, deleteShed } from '@/lib/shedService';
 import { SafeUser } from '@/lib/types';
+
+type ShedIdCtx = RouteHandlerContext<{ id: string }>;
 
 /**
  * GET /api/sheds/[id]
  * Obtener una bodega específica con conteo de animales
  */
-export const GET = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+export const GET = withAuth(async (_request: NextRequest, context: ShedIdCtx, _user: SafeUser) => {
   try {
-    const { id } = context.params;
+    const { id } = await context.params;
 
     const shed = await getShedById(id);
     if (!shed) {
@@ -34,9 +36,9 @@ export const GET = withAuth(async (request: NextRequest, context: any, user: Saf
  * PUT /api/sheds/[id]
  * Actualizar una bodega (admin only)
  */
-export const PUT = withRole(['admin'])(async (request: NextRequest, context: any, _user: SafeUser) => {
+export const PUT = withRole(['admin'])(async (request: NextRequest, context: ShedIdCtx, _user: SafeUser) => {
   try {
-    const { id } = context.params;
+    const { id } = await context.params;
     const body = await request.json();
 
     // Validar datos de entrada
@@ -54,12 +56,14 @@ export const PUT = withRole(['admin'])(async (request: NextRequest, context: any
       shed: updatedShed,
       message: 'Bodega actualizada exitosamente'
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error actualizando bodega:', error);
 
-    if (error.message?.includes('no encontrada')) {
+    const errMessage = error instanceof Error ? error.message : '';
+
+    if (errMessage.includes('no encontrada')) {
       return NextResponse.json(
-        { error: error.message },
+        { error: errMessage },
         { status: 404 }
       );
     }
@@ -75,9 +79,9 @@ export const PUT = withRole(['admin'])(async (request: NextRequest, context: any
  * DELETE /api/sheds/[id]
  * Eliminar una bodega (admin only)
  */
-export const DELETE = withRole(['admin'])(async (request: NextRequest, context: any, _user: SafeUser) => {
+export const DELETE = withRole(['admin'])(async (_request: NextRequest, context: ShedIdCtx, _user: SafeUser) => {
   try {
-    const { id } = context.params;
+    const { id } = await context.params;
 
     await deleteShed(id);
 

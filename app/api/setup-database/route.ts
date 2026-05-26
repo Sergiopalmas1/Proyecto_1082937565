@@ -48,9 +48,10 @@ export async function GET() {
       tables,
       tableCount: Object.keys(tables).length,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errMessage = error instanceof Error ? error.message : 'Error desconocido';
     return NextResponse.json(
-      { connected: false, error: error.message },
+      { connected: false, error: errMessage },
       { status: 500 }
     );
   }
@@ -327,16 +328,18 @@ export async function POST(request: Request) {
       try {
         await executeSql(table.sql);
         results.push({ name: table.name, status: 'ok' });
-      } catch (error: any) {
-        results.push({ name: table.name, status: 'error', error: error.message });
+      } catch (error: unknown) {
+        const errMessage = error instanceof Error ? error.message : 'Error desconocido';
+        results.push({ name: table.name, status: 'error', error: errMessage });
       }
     }
 
     // NOTIFY pgrst para que PostgREST recargue el schema
     try {
       await executeSql("NOTIFY pgrst, 'reload schema';");
-    } catch (error: any) {
-      results.push({ name: 'NOTIFY pgrst', status: 'error', error: error.message });
+    } catch (error: unknown) {
+      const errMessage = error instanceof Error ? error.message : 'Error desconocido';
+      results.push({ name: 'NOTIFY pgrst', status: 'error', error: errMessage });
     }
 
     const allOk = results.every((r) => r.status === 'ok');
@@ -345,9 +348,10 @@ export async function POST(request: Request) {
       success: allOk,
       results,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errMessage = error instanceof Error ? error.message : 'Error desconocido';
     return NextResponse.json(
-      { success: false, error: error.message },
+      { success: false, error: errMessage },
       { status: 500 }
     );
   }

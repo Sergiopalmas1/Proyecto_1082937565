@@ -9,7 +9,7 @@ import { SafeUser } from '@/lib/types';
 // ============================================
 
 // GET /api/cattle - Lista todos los animales
-export const GET = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+export const GET = withAuth(async (_request: NextRequest, _context, _user: SafeUser) => {
   try {
     const cattle = await CattleService.getCattle();
     return NextResponse.json(cattle);
@@ -23,7 +23,7 @@ export const GET = withAuth(async (request: NextRequest, context: any, user: Saf
 });
 
 // POST /api/cattle - Crea un nuevo animal (admin + veterinario)
-export const POST = withRole(['admin', 'veterinario'])(async (request: NextRequest, _ctx: unknown, user: SafeUser) => {
+export const POST = withRole(['admin', 'veterinario'])(async (request: NextRequest, _ctx, user: SafeUser) => {
   try {
     const body: CreateCattleRequest = await request.json();
 
@@ -34,35 +34,39 @@ export const POST = withRole(['admin', 'veterinario'])(async (request: NextReque
     const cattle = await CattleService.createCattle(validatedData, user.id);
 
     return NextResponse.json(cattle, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error creating cattle:', error);
 
+    const errMessage = error instanceof Error ? error.message : '';
+    const errName = error instanceof Error ? error.name : '';
+
     // Manejar errores específicos
-    if (error.message?.includes('código')) {
+    if (errMessage.includes('código')) {
       return NextResponse.json(
-        { error: error.message },
+        { error: errMessage },
         { status: 409 }
       );
     }
 
-    if (error.message?.includes('madre') || error.message?.includes('padre')) {
+    if (errMessage.includes('madre') || errMessage.includes('padre')) {
       return NextResponse.json(
-        { error: error.message },
+        { error: errMessage },
         { status: 400 }
       );
     }
 
-    if (error.message?.includes('capacidad')) {
+    if (errMessage.includes('capacidad')) {
       return NextResponse.json(
-        { error: error.message },
+        { error: errMessage },
         { status: 409 }
       );
     }
 
     // Error de validación Zod
-    if (error.name === 'ZodError') {
+    if (errName === 'ZodError') {
+      const zodErrors = (error as { errors?: unknown }).errors;
       return NextResponse.json(
-        { error: 'Datos inválidos', details: error.errors },
+        { error: 'Datos inválidos', details: zodErrors },
         { status: 400 }
       );
     }

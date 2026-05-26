@@ -11,7 +11,7 @@ import { massVaccinationSchema } from '@/lib/validators';
 import { SafeUser } from '@/lib/types';
 
 export const POST = withAuth(withRole(['admin', 'veterinario'])(
-  async (request: NextRequest, context: any, user: SafeUser) => {
+  async (request: NextRequest, _context, user: SafeUser) => {
     try {
       const body = await request.json();
 

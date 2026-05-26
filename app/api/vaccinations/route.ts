@@ -11,7 +11,7 @@ import { createVaccinationSchema } from '@/lib/validators';
 import { SafeUser } from '@/lib/types';
 
 export const GET = withAuth(withRole(['admin', 'veterinario'])(
-  async (request: NextRequest, context: any, user: SafeUser) => {
+  async (request: NextRequest, _context, user: SafeUser) => {
     try {
       const { searchParams } = new URL(request.url);
       const cattleId = searchParams.get('cattle_id');
@@ -43,7 +43,7 @@ export const GET = withAuth(withRole(['admin', 'veterinario'])(
 ));
 
 export const POST = withAuth(withRole(['admin', 'veterinario'])(
-  async (request: NextRequest, context: any, user: SafeUser) => {
+  async (request: NextRequest, _context, user: SafeUser) => {
     try {
       const body = await request.json();
 

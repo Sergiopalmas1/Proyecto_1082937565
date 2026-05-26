@@ -19,12 +19,13 @@ async function handler(req: NextRequest) {
         'Cache-Control': 'no-store, no-cache, must-revalidate',
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error generando reporte fiscal:', error);
     const status = error instanceof ReportError ? error.status : 500;
+    const errMessage = error instanceof Error ? error.message : 'Error interno del servidor';
 
     return NextResponse.json(
-      { error: error.message || 'Error interno del servidor' },
+      { error: errMessage },
       { status }
     );
   }

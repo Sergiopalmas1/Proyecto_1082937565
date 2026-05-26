@@ -27,9 +27,12 @@ export async function getSheds(): Promise<ShedWithCount[]> {
   }
 
   // Transformar el resultado para incluir current_count
-  return sheds.map((shed: any) => ({
+  interface ShedWithCattleAgg extends Shed {
+    cattle?: { count: number }[];
+  }
+  return (sheds as ShedWithCattleAgg[]).map((shed) => ({
     ...shed,
-    current_count: shed.cattle?.[0]?.count || 0,
+    current_count: shed.cattle?.[0]?.count ?? 0,
   }));
 }
 

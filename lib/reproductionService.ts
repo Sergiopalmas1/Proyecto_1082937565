@@ -3,10 +3,30 @@ import {
   ReproductiveEvent,
   ReproductiveStatusItem,
   CreateReproductiveEventRequest,
+  CattleSex,
+  CattleStatus,
 } from '@/lib/types';
 import { createReproductiveEventSchema } from '@/lib/validators';
 
 const MONTHS_OF_GESTATION = 283;
+
+type CattleRow = {
+  id: string;
+  code: string;
+  name?: string | null;
+  sex: CattleSex;
+  status: CattleStatus;
+};
+
+type ReproductiveEventRow = {
+  id: string;
+  cattle_id: string;
+  event_type: ReproductiveEvent['event_type'];
+  event_date: string;
+  expected_birth: string | null;
+  notes?: string | null;
+  created_at: string;
+};
 
 export class ReproductionService {
   static async getReproductiveStatus(stateFilter?: string): Promise<ReproductiveStatusItem[]> {
@@ -23,7 +43,8 @@ export class ReproductionService {
       throw new Error(`Error obteniendo hembras activas: ${cattleError.message}`);
     }
 
-    const cattleIds = (cattleData || []).map((item: any) => item.id);
+    const cattleRows = (cattleData || []) as unknown as CattleRow[];
+    const cattleIds = cattleRows.map((item) => item.id);
     const { data: eventsData, error: eventsError } = await supabase
       .from('reproductive_events')
       .select('id, cattle_id, event_type, event_date, expected_birth, notes, created_at')
@@ -37,25 +58,26 @@ export class ReproductionService {
 
     const lastEventByCattle = new Map<string, ReproductiveEvent>();
 
-    (eventsData || []).forEach((event: any) => {
+    const eventRows = (eventsData || []) as unknown as ReproductiveEventRow[];
+    eventRows.forEach((event) => {
       if (!lastEventByCattle.has(event.cattle_id)) {
         lastEventByCattle.set(event.cattle_id, event as ReproductiveEvent);
       }
     });
 
-    const result: ReproductiveStatusItem[] = (cattleData || []).map((cattle: any) => {
+    const result: ReproductiveStatusItem[] = cattleRows.map((cattle) => {
       const lastEvent = lastEventByCattle.get(cattle.id);
       const currentState = (lastEvent?.event_type as ReproductiveEvent['event_type']) || 'vacía';
 
       return {
         cattle_id: cattle.id,
         cattle_code: cattle.code,
-        cattle_name: cattle.name,
+        cattle_name: cattle.name ?? undefined,
         current_state: currentState,
         last_event_type: lastEvent?.event_type,
         last_event_date: lastEvent?.event_date,
         expected_birth: lastEvent?.expected_birth || null,
-        last_notes: lastEvent?.notes,
+        last_notes: lastEvent?.notes ?? undefined,
       };
     });
 

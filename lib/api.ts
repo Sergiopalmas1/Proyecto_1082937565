@@ -9,7 +9,7 @@ export async function apiFetch<T = unknown>(url: string, options?: RequestInit):
   try {
     const response = await fetch(url, options);
     const text = await response.text();
-    let data: any = null;
+    let data: unknown = null;
 
     try {
       data = text ? JSON.parse(text) : null;
@@ -21,21 +21,27 @@ export async function apiFetch<T = unknown>(url: string, options?: RequestInit):
       return {
         ok: true,
         status: response.status,
-        data,
+        data: data as T,
       };
     }
+
+    const errorMsg =
+      typeof data === 'object' && data !== null && 'error' in data && typeof (data as { error: unknown }).error === 'string'
+        ? (data as { error: string }).error
+        : 'Error en la petición';
 
     return {
       ok: false,
       status: response.status,
-      data,
-      error: typeof data === 'object' && data?.error ? data.error : 'Error en la petición',
+      data: data as T,
+      error: errorMsg,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Error de red';
     return {
       ok: false,
       status: 0,
-      error: error?.message || 'Error de red',
+      error: msg,
     };
   }
 }

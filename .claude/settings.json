@@ -47,7 +47,9 @@
       "Bash(curl -m 15 -s -o /dev/null -w \"/sw.js %{http_code}\\\\n\" https://proyecto-1082937565.vercel.app/sw.js)",
       "Bash(curl -m 20 -s -b /tmp/vercel_sig.txt https://proyecto-1082937565.vercel.app/api/dashboard)",
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\)['data']; print\\('counts:', d.get\\('counts'\\)\\); print\\('milk today:', d.get\\('milk',{}\\).get\\('today'\\), 'L'\\); print\\('trend points:', len\\(d.get\\('milk',{}\\).get\\('trend',[]\\)\\)\\); print\\('top producers:', len\\(d.get\\('top_producers',[]\\)\\)\\); print\\('activity events:', len\\(d.get\\('activity',[]\\)\\)\\); print\\('alerts:', d.get\\('alerts'\\)\\)\")",
-      "Bash(curl -m 30 -s -o /tmp/leche-prod.xlsx -w \"export status: %{http_code} size=%{size_download} content-type=%{content_type}\\\\n\" -b /tmp/vercel_sig.txt \"https://proyecto-1082937565.vercel.app/api/milk/export\")"
+      "Bash(curl -m 30 -s -o /tmp/leche-prod.xlsx -w \"export status: %{http_code} size=%{size_download} content-type=%{content_type}\\\\n\" -b /tmp/vercel_sig.txt \"https://proyecto-1082937565.vercel.app/api/milk/export\")",
+      "Bash(awk -F: '{sum+=$2} END {print \"Remaining any occurrences:\", sum}')",
+      "Bash(awk -F: '{sum+=$2} END {print \"Remaining any:\", sum}')"
     ]
   }
 }

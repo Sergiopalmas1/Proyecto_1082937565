@@ -43,19 +43,21 @@ async function handler(req: NextRequest) {
         'Cache-Control': 'no-store, no-cache, must-revalidate',
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error generando reporte de producción:', error);
 
-    if (error.name === 'ZodError') {
+    if (error instanceof Error && error.name === 'ZodError') {
+      const zodErrors = (error as { errors?: unknown }).errors;
       return NextResponse.json(
-        { error: 'Datos inválidos', details: error.errors },
+        { error: 'Datos inválidos', details: zodErrors },
         { status: 400 }
       );
     }
 
     const status = error instanceof ReportError ? error.status : 500;
+    const errMessage = error instanceof Error ? error.message : 'Error interno del servidor';
     return NextResponse.json(
-      { error: error.message || 'Error interno del servidor' },
+      { error: errMessage },
       { status }
     );
   }

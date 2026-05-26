@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, withRole } from '@/lib/withAuth';
 import { MilkProductionService } from '@/lib/milkProductionService';
 import { createMilkProductionSchema, CreateMilkProductionRequest } from '@/lib/validators';
+import { SafeUser } from '@/lib/types';
 
 // ============================================
 // API ROUTE: /api/milk
 // ============================================
 
 // GET /api/milk - Lista producciones con filtros
-export const GET = withAuth(async (request: NextRequest, context: any, user: any) => {
+export const GET = withAuth(async (request: NextRequest, _context, _user: SafeUser) => {
   try {
     const { searchParams } = new URL(request.url);
     const cattleId = searchParams.get('cattleId') || undefined;
@@ -36,7 +37,7 @@ export const GET = withAuth(async (request: NextRequest, context: any, user: any
 });
 
 // POST /api/milk - Registra nueva producción (admin + operario)
-export const POST = withRole(['admin', 'operario'])(async (request: NextRequest, _ctx: unknown, user: any) => {
+export const POST = withRole(['admin', 'operario'])(async (request: NextRequest, _ctx, user: SafeUser) => {
   try {
     const body: CreateMilkProductionRequest = await request.json();
 
@@ -63,22 +64,24 @@ export const POST = withRole(['admin', 'operario'])(async (request: NextRequest,
       { production, message: 'Producción registrada exitosamente' },
       { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[POST /api/milk]', error);
 
-    if (error.message?.includes('Solo las hembras') ||
-        error.message?.includes('Solo animales activos') ||
-        error.message?.includes('Ya existe registro') ||
-        error.message?.includes('Litros deben estar')) {
+    const errMessage = error instanceof Error ? error.message : '';
+
+    if (errMessage.includes('Solo las hembras') ||
+        errMessage.includes('Solo animales activos') ||
+        errMessage.includes('Ya existe registro') ||
+        errMessage.includes('Litros deben estar')) {
       return NextResponse.json(
-        { error: error.message },
+        { error: errMessage },
         { status: 400 }
       );
     }
 
-    if (error.message?.includes('Animal no encontrado')) {
+    if (errMessage.includes('Animal no encontrado')) {
       return NextResponse.json(
-        { error: error.message },
+        { error: errMessage },
         { status: 404 }
       );
     }

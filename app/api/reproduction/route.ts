@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, withRole } from '@/lib/withAuth';
 import { ReproductionService } from '@/lib/reproductionService';
-import { CreateReproductiveEventRequest } from '@/lib/types';
+import { CreateReproductiveEventRequest, SafeUser } from '@/lib/types';
 
 export const GET = withAuth(withRole(['admin', 'veterinario'])(
-  async (request: NextRequest, context: any, user) => {
+  async (request: NextRequest, _context, _user: SafeUser) => {
     try {
       const url = new URL(request.url);
       const cattleId = url.searchParams.get('cattle_id');
@@ -17,10 +17,11 @@ export const GET = withAuth(withRole(['admin', 'veterinario'])(
 
       const items = await ReproductionService.getReproductiveStatus(stateFilter);
       return NextResponse.json({ items });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error en /api/reproduction GET:', error);
+      const errMessage = error instanceof Error ? error.message : 'Error interno del servidor';
       return NextResponse.json(
-        { error: error.message || 'Error interno del servidor' },
+        { error: errMessage },
         { status: 500 }
       );
     }
@@ -28,23 +29,27 @@ export const GET = withAuth(withRole(['admin', 'veterinario'])(
 ));
 
 export const POST = withAuth(withRole(['admin', 'veterinario'])(
-  async (request: NextRequest, context: any, user) => {
+  async (request: NextRequest, _context, user: SafeUser) => {
     try {
       const body = (await request.json()) as CreateReproductiveEventRequest;
       const event = await ReproductionService.registerReproductiveEvent(body, user.id);
       return NextResponse.json(event, { status: 201 });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error en /api/reproduction POST:', error);
 
-      if (error.name === 'ZodError') {
+      const errName = error instanceof Error ? error.name : '';
+      const errMessage = error instanceof Error ? error.message : 'Error interno del servidor';
+
+      if (errName === 'ZodError') {
+        const zodErrors = (error as { errors?: unknown }).errors;
         return NextResponse.json(
-          { error: 'Datos inválidos', details: error.errors },
+          { error: 'Datos inválidos', details: zodErrors },
           { status: 400 }
         );
       }
 
       return NextResponse.json(
-        { error: error.message || 'Error interno del servidor' },
+        { error: errMessage },
         { status: 400 }
       );
     }
