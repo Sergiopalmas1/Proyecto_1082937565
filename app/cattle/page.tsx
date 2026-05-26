@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, Suspense, ChangeEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageSkeleton } from '@/components/layout/PageSkeleton';
-import { Card, Button, Badge, Table, Thead, Tbody, Tr, Th, Td, EmptyState, Modal, useToast } from '@/components/ui';
+import { Card, Button, Badge, Table, Thead, Tbody, Tr, Th, Td, EmptyState, Modal, ConfirmDialog, useToast } from '@/components/ui';
 import { CowIcon, StatsIcon, PlusIcon } from '@/components/ui/Icons';
 import { CattleWithDetails, SafeUser } from '@/lib/types';
 import { CreateCattleRequest } from '@/lib/validators';
@@ -39,6 +39,8 @@ function CattlePage() {
   const [error, setError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingCattle, setEditingCattle] = useState<CattleWithDetails | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CattleWithDetails | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [user, setUser] = useState<SafeUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
@@ -238,11 +240,11 @@ function CattlePage() {
     }
   };
 
-  const handleDeleteCattle = async (id: string) => {
-    if (!confirm('¿Está seguro de eliminar este animal?')) return;
-
+  const confirmDeleteCattle = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      const response = await apiFetch(`/api/cattle/${id}`, { method: 'DELETE' });
+      const response = await apiFetch(`/api/cattle/${deleteTarget.id}`, { method: 'DELETE' });
 
       if (!response.ok) {
         showToast(response.error || 'Error al eliminar animal', 'error');
@@ -250,9 +252,12 @@ function CattlePage() {
       }
 
       showToast('Animal eliminado correctamente', 'success');
-      router.replace(`/cattle?page=${page}`);
+      setDeleteTarget(null);
+      await loadCattle();
     } catch (err: any) {
       showToast(err.message || 'Error al eliminar animal', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -459,7 +464,7 @@ function CattlePage() {
                           <Button variant="secondary" size="sm" onClick={() => openEditModal(animal)}>
                             Editar
                           </Button>
-                          <Button variant="danger" size="sm" onClick={() => handleDeleteCattle(animal.id)}>
+                          <Button variant="danger" size="sm" onClick={() => setDeleteTarget(animal)}>
                             Eliminar
                           </Button>
                         </>
@@ -629,6 +634,21 @@ function CattlePage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => !deleting && setDeleteTarget(null)}
+        onConfirm={confirmDeleteCattle}
+        title="¿Eliminar animal?"
+        description={
+          deleteTarget
+            ? `Se eliminará "${deleteTarget.name ?? deleteTarget.code}" (código ${deleteTarget.code}). Esta acción no se puede deshacer.`
+            : ''
+        }
+        confirmLabel={deleting ? 'Eliminando…' : 'Eliminar'}
+        cancelLabel="Cancelar"
+        variant="danger"
+      />
     </div>
   </AppLayout>
   );

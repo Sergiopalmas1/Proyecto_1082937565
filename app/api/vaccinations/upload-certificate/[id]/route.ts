@@ -5,20 +5,17 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth, withRole } from '@/lib/withAuth';
+import { withRole, type RouteHandlerContext } from '@/lib/withAuth';
 import { uploadVaccinationCertificate } from '@/lib/vaccinationService';
 import { SafeUser } from '@/lib/types';
 
-interface RouteParams {
-  params: {
-    id: string;
-  };
-}
+type Ctx = RouteHandlerContext<{ id: string }>;
 
-export const POST = withAuth(withRole(['admin', 'veterinario'])(
-  async (request: NextRequest, context: RouteParams, user: SafeUser) => {
+export const POST = withRole(['admin', 'veterinario'])<Ctx>(
+  async (request: NextRequest, context: Ctx, user: SafeUser) => {
     try {
-      const vaccinationId = context.params.id;
+      const params = await context.params;
+      const vaccinationId = params.id;
 
       const formData = await request.formData();
       const certificateFile = formData.get('certificate') as File;
@@ -72,4 +69,4 @@ export const POST = withAuth(withRole(['admin', 'veterinario'])(
       );
     }
   }
-));
+);

@@ -34,7 +34,20 @@
       "Bash(curl -m 15 -s -b /tmp/sigbovino_cookies.txt http://localhost:3002/api/dashboard)",
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\)['data']; print\\('counts:', d.get\\('counts'\\)\\); print\\('milk today:', d.get\\('milk',{}\\).get\\('today'\\), 'L'\\); print\\('milk 7d:', d.get\\('milk',{}\\).get\\('last7d'\\), 'L'\\); print\\('milk 30d:', d.get\\('milk',{}\\).get\\('last30d'\\), 'L'\\); print\\('trend points:', len\\(d.get\\('milk',{}\\).get\\('trend',[]\\)\\)\\); print\\('top producers:', len\\(d.get\\('top_producers',[]\\)\\)\\); print\\('alerts:', d.get\\('alerts'\\)\\); print\\('pending:', d.get\\('pending'\\)\\)\")",
       "Bash(curl -m 15 -s -o /dev/null -w \"/cattle/[id]/edit \\(via dashboard cattle list first\\): redirect 307 expected without auth\\\\n\" http://localhost:3002/cattle/some-id/edit)",
-      "Bash(curl -m 15 -s -b /tmp/sigbovino_cookies.txt \"http://localhost:3002/api/cattle\")"
+      "Bash(curl -m 15 -s -b /tmp/sigbovino_cookies.txt \"http://localhost:3002/api/cattle\")",
+      "Bash(curl -m 30 -s -X POST http://localhost:3002/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@sigbovino.app\",\"password\":\"Sigbovino2026!\"}' -c /tmp/sig.txt -o /tmp/login.json -w \"login: %{http_code}\\\\n\")",
+      "Bash(curl -m 15 -s -o /dev/null -w '__TRACKED_VAR__ %{http_code}\\\\n' -b /tmp/sig.txt http://localhost:3002__TRACKED_VAR__)",
+      "Bash(curl -m 30 -s -o /tmp/leche.xlsx -w \"export xlsx: %{http_code} size=%{size_download}\\\\n\" -b /tmp/sig.txt \"http://localhost:3002/api/milk/export\")",
+      "Bash(curl -m 30 -s -o /dev/null -w \"/login page: %{http_code}\\\\n\" https://proyecto-1082937565.vercel.app/login)",
+      "Bash(curl -m 30 -s -X POST https://proyecto-1082937565.vercel.app/api/auth/login -H 'Content-Type: application/json' -d '{\"email\":\"admin@sigbovino.app\",\"password\":\"Sigbovino2026!\"}' -c /tmp/vercel_sig.txt -o /tmp/vercel_login.json -w 'login HTTP: %{http_code}\\\\n')",
+      "Bash(awk '{print $1, $6, \"\\(value present:\", length\\($7\\) > 0 ? \"yes\":\"no\" \"\\)\"}')",
+      "Bash(curl -m 20 -s -o /dev/null -w '__TRACKED_VAR__ %{http_code}\\\\n' -b /tmp/vercel_sig.txt https://proyecto-1082937565.vercel.app__TRACKED_VAR__)",
+      "Bash(curl -m 15 -s -o /dev/null -w \"/manifest.webmanifest %{http_code}\\\\n\" https://proyecto-1082937565.vercel.app/manifest.webmanifest)",
+      "Bash(curl -m 15 -s -o /dev/null -w \"/icon.svg %{http_code}\\\\n\" https://proyecto-1082937565.vercel.app/icon.svg)",
+      "Bash(curl -m 15 -s -o /dev/null -w \"/sw.js %{http_code}\\\\n\" https://proyecto-1082937565.vercel.app/sw.js)",
+      "Bash(curl -m 20 -s -b /tmp/vercel_sig.txt https://proyecto-1082937565.vercel.app/api/dashboard)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\)['data']; print\\('counts:', d.get\\('counts'\\)\\); print\\('milk today:', d.get\\('milk',{}\\).get\\('today'\\), 'L'\\); print\\('trend points:', len\\(d.get\\('milk',{}\\).get\\('trend',[]\\)\\)\\); print\\('top producers:', len\\(d.get\\('top_producers',[]\\)\\)\\); print\\('activity events:', len\\(d.get\\('activity',[]\\)\\)\\); print\\('alerts:', d.get\\('alerts'\\)\\)\")",
+      "Bash(curl -m 30 -s -o /tmp/leche-prod.xlsx -w \"export status: %{http_code} size=%{size_download} content-type=%{content_type}\\\\n\" -b /tmp/vercel_sig.txt \"https://proyecto-1082937565.vercel.app/api/milk/export\")"
     ]
   }
 }

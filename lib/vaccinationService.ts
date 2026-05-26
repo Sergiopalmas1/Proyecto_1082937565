@@ -1,5 +1,6 @@
 import { createServerSupabaseClient } from './supabase';
 import { recordAudit } from './auditService';
+import { files } from './files';
 import {
   VaccineType,
   Vaccination,
@@ -325,7 +326,11 @@ export async function getVaccinationAlerts(): Promise<VaccinationAlert[]> {
 }
 
 /**
- * Sube certificado de vacunación a Storage
+ * Sube certificado de vacunación a Supabase Storage.
+ *
+ * El path persistido en `vaccinations.certificate_path` incluye el bucket
+ * como prefijo (`vaccination-certificates/<id>/<filename>`) — `lib/files.ts`
+ * sabe resolver ese formato a URL firmada.
  */
 export async function uploadVaccinationCertificate(
   vaccinationId: string,
@@ -345,36 +350,24 @@ export async function uploadVaccinationCertificate(
     throw new Error('Vacunación no encontrada');
   }
 
-  // Generar path único
-  const fileName = `certificate_${Date.now()}.pdf`;
-  const filePath = `vaccinations/${vaccinationId}/${fileName}`;
+  const arrayBuffer = await certificateFile.arrayBuffer();
+  const blob = new Blob([arrayBuffer], { type: certificateFile.type || 'application/pdf' });
+  const { path } = await files.uploadVaccinationCertificate(vaccinationId, blob, certificateFile.type || 'application/pdf');
 
-  // Subir archivo a Storage
-  const { error: uploadError } = await supabase.storage
-    .from('sig-bovino-media')
-    .upload(filePath, certificateFile, {
-      contentType: 'application/pdf',
-      upsert: false,
-    });
-
-  if (uploadError) {
-    throw new Error(`Error subiendo certificado: ${uploadError.message}`);
-  }
-
-  // Actualizar vacunación con el path
+  // Actualizar vacunación con el path completo (bucket/...)
   const { error: updateError } = await supabase
     .from('vaccinations')
-    .update({ certificate_path: filePath })
+    .update({ certificate_path: path })
     .eq('id', vaccinationId);
 
   if (updateError) {
     // Intentar eliminar el archivo subido si falla la actualización
-    await supabase.storage
-      .from('sig-bovino-media')
-      .remove([filePath]);
-
+    await files.remove(path).catch(() => undefined);
     throw new Error(`Error actualizando vacunación: ${updateError.message}`);
   }
+
+  // Mantener variable local con compatibilidad para el bloque de auditoría siguiente
+  const filePath = path;
 
   // Registrar auditoría
   await recordAudit({

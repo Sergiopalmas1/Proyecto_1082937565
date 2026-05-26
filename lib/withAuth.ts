@@ -9,13 +9,22 @@ import { SafeUser } from './types';
 import { createServerSupabaseClient } from './supabase';
 
 /**
+ * Contexto genérico que Next.js App Router pasa al handler.
+ * En Next.js 15 `params` siempre es un Promise (incluso en rutas no dinámicas);
+ * `Record<string, string | string[]>` cubre cualquier shape de path params.
+ */
+export type RouteHandlerContext<P extends Record<string, string | string[]> = Record<string, string | string[]>> = {
+  params: Promise<P>;
+};
+
+/**
  * Proteger ruta API con autenticación obligatoria
  * Valida el JWT y devuelve al usuario desde la base de datos
  */
-export function withAuth(
-  handler: (request: NextRequest, context: any, user: SafeUser) => Promise<Response>
+export function withAuth<C extends RouteHandlerContext = RouteHandlerContext>(
+  handler: (request: NextRequest, context: C, user: SafeUser) => Promise<Response>
 ) {
-  return async (request: NextRequest, context: any): Promise<Response> => {
+  return async (request: NextRequest, context: C): Promise<Response> => {
   try {
     // 1. Obtener token de la cookie
     const token = await getTokenFromCookie();
@@ -86,8 +95,10 @@ export function withAuth(
  * Valida el JWT, obtiene el usuario y verifica permisos de rol
  */
 export function withRole(allowedRoles: string[]) {
-  return function(handler: (request: NextRequest, context: any, user: SafeUser) => Promise<Response>) {
-    return withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+  return function <C extends RouteHandlerContext = RouteHandlerContext>(
+    handler: (request: NextRequest, context: C, user: SafeUser) => Promise<Response>
+  ) {
+    return withAuth<C>(async (request: NextRequest, context: C, user: SafeUser) => {
       // Verificar rol del usuario
       if (!allowedRoles.includes(user.role)) {
         return NextResponse.json(

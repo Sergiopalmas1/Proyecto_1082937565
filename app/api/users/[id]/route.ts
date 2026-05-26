@@ -1,16 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { withRole } from '@/lib/withAuth';
 import { createServerSupabaseClient } from '@/lib/supabase';
 import { updateUserSchema } from '@/lib/validators';
+import type { SafeUser } from '@/lib/types';
 
-const extractId = (request: NextRequest) => {
+const idSchema = z.string().uuid('ID de usuario inválido');
+
+const extractId = (request: NextRequest): { ok: true; id: string } | { ok: false; error: string } => {
   const url = new URL(request.url);
   const parts = url.pathname.split('/');
-  return parts[parts.length - 1];
+  const raw = parts[parts.length - 1];
+  const parsed = idSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'ID inválido' };
+  return { ok: true, id: parsed.data };
 };
 
-export const GET = withRole(['admin'])(async (request: NextRequest, context: any, user: any) => {
-  const id = extractId(request);
+export const GET = withRole(['admin'])(async (request: NextRequest, _context: unknown, _user: unknown) => {
+  const idResult = extractId(request);
+  if (!idResult.ok) return NextResponse.json({ error: idResult.error }, { status: 400 });
+  const { id } = idResult;
   const { data, error } = await createServerSupabaseClient()
     .from('users')
     .select('id, name, email, role, is_active, must_change_password, last_login_at')
@@ -24,8 +33,10 @@ export const GET = withRole(['admin'])(async (request: NextRequest, context: any
   return NextResponse.json({ success: true, user: data }, { status: 200 });
 });
 
-export const PUT = withRole(['admin'])(async (request: NextRequest, context: any, currentUser: any) => {
-  const id = extractId(request);
+export const PUT = withRole(['admin'])(async (request: NextRequest, _context: unknown, _currentUser: unknown) => {
+  const idResult = extractId(request);
+  if (!idResult.ok) return NextResponse.json({ error: idResult.error }, { status: 400 });
+  const { id } = idResult;
   const body = await request.json();
   const result = updateUserSchema.safeParse(body);
 
@@ -56,8 +67,10 @@ export const PUT = withRole(['admin'])(async (request: NextRequest, context: any
   return NextResponse.json({ success: true, user: data }, { status: 200 });
 });
 
-export const DELETE = withRole(['admin'])(async (request: NextRequest, context: any, currentUser: any) => {
-  const id = extractId(request);
+export const DELETE = withRole(['admin'])(async (request: NextRequest, _context: unknown, currentUser: SafeUser) => {
+  const idResult = extractId(request);
+  if (!idResult.ok) return NextResponse.json({ error: idResult.error }, { status: 400 });
+  const { id } = idResult;
 
   if (id === currentUser.id) {
     return NextResponse.json(

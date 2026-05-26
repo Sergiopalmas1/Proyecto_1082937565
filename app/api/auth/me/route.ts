@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/withAuth';
 import { SafeUser } from '@/lib/types';
 
-export const GET = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+export const GET = withAuth(async (_request: NextRequest, _context, user: SafeUser) => {
   return NextResponse.json(
     {
       success: true,

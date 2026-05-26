@@ -1,6 +1,19 @@
 // Tipos e interfaces globales del proyecto
 
 // ============================================
+// TIPOS COMUNES — HANDLERS API
+// ============================================
+
+/**
+ * Forma del segundo argumento (context) que Next.js App Router pasa a
+ * los handlers de rutas dinámicas. En Next 15 `params` puede ser una
+ * Promise. Para rutas no dinámicas params puede no existir.
+ */
+export type RouteContext<TParams extends Record<string, string> = Record<string, string>> = {
+  params: TParams | Promise<TParams>;
+};
+
+// ============================================
 // TIPOS DE AUTENTICACIÓN — FASE 1
 // ============================================
 
@@ -111,7 +124,7 @@ export interface CattleAudit {
   id: string;
   cattle_id: string;
   action: 'create' | 'update' | 'status_change' | 'delete';
-  changes: Record<string, { from: any; to: any }>;
+  changes: Record<string, { from: unknown; to: unknown }>;
   changed_by?: string;
   created_at: string;
 }
