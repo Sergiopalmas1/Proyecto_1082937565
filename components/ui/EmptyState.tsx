@@ -1,30 +1,78 @@
 'use client';
 
 import React from 'react';
+import { Database, LucideIcon } from 'lucide-react';
 
-interface EmptyStateProps {
-  icon?: React.ReactNode;
+export interface EmptyStateProps {
+  /** Either a Lucide icon component or any ReactNode. */
+  icon?: LucideIcon | React.ReactNode;
   title: string;
   description?: string;
+  /** Legacy single-action prop (kept for compat). Renders next to primaryAction if both passed. */
   action?: React.ReactNode;
+  primaryAction?: React.ReactNode;
+  secondaryAction?: React.ReactNode;
+  className?: string;
 }
 
-const DefaultCowIcon = () => (
-  <svg className="w-24 h-24 mb-4 text-emerald-300 opacity-90" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm8 5h-1V6c0-1.1-.9-2-2-2h-2V2h-2v2H9c-1.1 0-2 .9-2 2v1H4c-1.1 0-2 .9-2 2v9c0 1.1.9 2 2 2v2h2v-2h12v2h2v-2c1.1 0 2-.9 2-2v-9c0-1.1-.9-2-2-2zm-7 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm7-4c-.6 0-1 .4-1 1s.4 1 1 1 1-.4 1-1-.4-1-1-1z" />
-  </svg>
-);
+function isComponent(node: unknown): node is LucideIcon {
+  return typeof node === 'function';
+}
 
-export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
-  const resolvedIcon = icon ?? <DefaultCowIcon />;
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+  primaryAction,
+  secondaryAction,
+  className = '',
+}: EmptyStateProps) {
+  let renderedIcon: React.ReactNode;
+  if (icon && isComponent(icon)) {
+    const Icon = icon as LucideIcon;
+    renderedIcon = <Icon className="w-7 h-7" strokeWidth={1.5} />;
+  } else if (icon) {
+    renderedIcon = icon;
+  } else {
+    renderedIcon = <Database className="w-7 h-7" strokeWidth={1.5} />;
+  }
+
   return (
-    <div className="flex flex-col items-center justify-center py-12 px-4">
-      {resolvedIcon && <div className="mb-4">{resolvedIcon}</div>}
-      <h3 className="text-lg font-semibold mb-2 text-emerald-100">{title}</h3>
+    <div
+      className={
+        'flex flex-col items-center justify-center text-center ' +
+        'py-12 px-6 ' +
+        className
+      }
+    >
+      <div
+        className={
+          'w-12 h-12 rounded-[var(--radius-md)] ' +
+          'bg-[var(--bg-subtle)] border border-[var(--border-default)] ' +
+          'flex items-center justify-center mb-4 ' +
+          'text-[var(--ink-secondary)]'
+        }
+      >
+        {renderedIcon}
+      </div>
+      <h3 className="text-sm font-semibold text-[var(--ink-primary)] mb-1">
+        {title}
+      </h3>
       {description && (
-        <p className="text-sm mb-4 text-center text-emerald-200">{description}</p>
+        <p className="text-sm text-[var(--ink-secondary)] max-w-md mb-4">
+          {description}
+        </p>
       )}
-      {action && <div>{action}</div>}
+      {(primaryAction || secondaryAction || action) && (
+        <div className="flex items-center gap-2 mt-1">
+          {primaryAction}
+          {secondaryAction}
+          {action}
+        </div>
+      )}
     </div>
   );
 }
+
+export default EmptyState;

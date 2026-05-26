@@ -3,22 +3,22 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { ChevronRight, LogOut, Search } from 'lucide-react';
 import { SafeUser } from '@/lib/types';
 import { ToastProvider } from '@/components/ui';
 import {
   AppLogo,
-  ArrowLeftIcon,
   AuditIcon,
   BarnIcon,
+  CowIcon,
   DashboardIcon,
   MilkIcon,
   MoonIcon,
   ReportIcon,
   ReproductionIcon,
   SunIcon,
-  UserGroupIcon,
-  CowIcon,
   SyringeIcon,
+  UserGroupIcon,
 } from '@/components/ui/Icons';
 
 interface AppLayoutProps {
@@ -32,7 +32,7 @@ type NavigationItem = {
   icon: React.ComponentType<{ className?: string }>;
 };
 
-const navigationByRole: Record<string, NavigationItem[]> = {
+const primaryNavByRole: Record<string, NavigationItem[]> = {
   admin: [
     { label: 'Dashboard', href: '/dashboard', icon: DashboardIcon },
     { label: 'Animales', href: '/cattle', icon: CowIcon },
@@ -41,8 +41,6 @@ const navigationByRole: Record<string, NavigationItem[]> = {
     { label: 'Vacunación', href: '/vaccinations', icon: SyringeIcon },
     { label: 'Reproducción', href: '/reproduction', icon: ReproductionIcon },
     { label: 'Reportes', href: '/reports', icon: ReportIcon },
-    { label: 'Usuarios', href: '/admin/users', icon: UserGroupIcon },
-    { label: 'Auditoría', href: '/admin/audit', icon: AuditIcon },
   ],
   veterinario: [
     { label: 'Dashboard', href: '/dashboard', icon: DashboardIcon },
@@ -59,13 +57,60 @@ const navigationByRole: Record<string, NavigationItem[]> = {
   ],
 };
 
+const adminSecondaryNav: NavigationItem[] = [
+  { label: 'Usuarios', href: '/admin/users', icon: UserGroupIcon },
+  { label: 'Auditoría', href: '/admin/audit', icon: AuditIcon },
+];
+
+function isActive(pathname: string, href: string): boolean {
+  if (href === '/dashboard') return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function userInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
+
+function breadcrumbForPath(pathname: string): { label: string; href: string }[] {
+  const segments = pathname.split('/').filter(Boolean);
+  if (segments.length === 0) return [];
+  const labels: Record<string, string> = {
+    dashboard: 'Dashboard',
+    cattle: 'Animales',
+    sheds: 'Bodegas',
+    milk: 'Producción',
+    vaccinations: 'Vacunación',
+    reproduction: 'Reproducción',
+    reports: 'Reportes',
+    admin: 'Administración',
+    users: 'Usuarios',
+    audit: 'Auditoría',
+    new: 'Nuevo',
+    edit: 'Editar',
+  };
+  const crumbs: { label: string; href: string }[] = [];
+  segments.forEach((seg, i) => {
+    const href = '/' + segments.slice(0, i + 1).join('/');
+    crumbs.push({ label: labels[seg] ?? seg, href });
+  });
+  return crumbs;
+}
+
 export function AppLayout({ user, children }: AppLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const navigation = user?.role ? navigationByRole[user.role] : [];
-  const showDashboardButton = pathname !== '/dashboard';
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  const primaryNav = user?.role ? primaryNavByRole[user.role] ?? [] : [];
+  const showAdminNav = user?.role === 'admin';
+  const breadcrumbs = breadcrumbForPath(pathname);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme');
@@ -76,6 +121,14 @@ export function AppLayout({ user, children }: AppLayoutProps) {
     document.documentElement.classList.toggle('dark', initialDark);
   }, []);
 
+  // Close user menu on outside click
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const handler = () => setUserMenuOpen(false);
+    document.addEventListener('click', handler);
+    return () => document.removeEventListener('click', handler);
+  }, [userMenuOpen]);
+
   const toggleTheme = () => {
     const nextTheme = !isDarkMode;
     setIsDarkMode(nextTheme);
@@ -83,121 +136,292 @@ export function AppLayout({ user, children }: AppLayoutProps) {
     localStorage.setItem('theme', nextTheme ? 'dark' : 'light');
   };
 
-  if (!user || !user.role) {
-    return <div>Error: Usuario no válido</div>;
-  }
-
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
   };
 
+  if (!user || !user.role) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-[var(--ink-primary)]">
+        Error: Usuario no válido
+      </div>
+    );
+  }
+
   return (
     <ToastProvider>
-      <div className="min-h-screen flex flex-col md:flex-row bg-[var(--page-background)] transition-colors duration-300">
-        {/* Sidebar - Desktop */}
-        <aside className="hidden md:flex md:w-64 flex-col border-r border-[var(--border)] bg-emerald-50 dark:bg-slate-900 shadow-lg transition-colors duration-300">
-          <div className="p-6 border-b border-emerald-200 dark:border-slate-700 bg-emerald-100 dark:bg-slate-800">
-            <AppLogo className="text-emerald-900 dark:text-emerald-300" />
+      <div className="min-h-screen flex bg-[var(--bg-base)] text-[var(--ink-primary)]">
+        {/* ============ SIDEBAR (desktop) ============ */}
+        <aside
+          className={
+            'hidden md:flex md:flex-col md:fixed md:inset-y-0 md:left-0 ' +
+            'w-[240px] bg-[var(--bg-elevated)] ' +
+            'border-r border-[var(--border-default)] z-30'
+          }
+        >
+          {/* Logo */}
+          <div className="h-14 flex items-center px-4 border-b border-[var(--border-default)]">
+            <AppLogo />
           </div>
-          <nav className="flex-1 space-y-1 p-4">
-            {navigation.map((item) => (
-              <Link key={item.href} href={item.href}>
-                <div className="px-4 py-3 rounded-2xl hover:bg-emerald-200 dark:hover:bg-slate-700 transition-colors duration-200 flex items-center gap-3 text-emerald-900 dark:text-emerald-100 hover:text-emerald-900 dark:hover:text-emerald-200">
-                  <item.icon className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                  <span className="font-medium">{item.label}</span>
-                </div>
-              </Link>
+
+          {/* Nav primaria */}
+          <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
+            {primaryNav.map((item) => (
+              <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
             ))}
+
+            {showAdminNav && (
+              <>
+                <div className="my-3 mx-3 border-t border-[var(--border-default)]" />
+                <p className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-tertiary)]">
+                  Administración
+                </p>
+                {adminSecondaryNav.map((item) => (
+                  <NavLink
+                    key={item.href}
+                    item={item}
+                    active={isActive(pathname, item.href)}
+                  />
+                ))}
+              </>
+            )}
           </nav>
 
-          <div className="p-4 border-t border-emerald-200 dark:border-slate-700 space-y-3 bg-emerald-100 dark:bg-slate-800">
-            <div className="px-4 py-3 rounded-lg bg-emerald-200 dark:bg-slate-700">
-              <p className="font-semibold text-emerald-900 dark:text-emerald-100">{user.name}</p>
-              <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-1 capitalize">{user.role}</p>
-            </div>
+          {/* User block */}
+          <div className="p-3 border-t border-[var(--border-default)] relative">
             <button
-              onClick={handleLogout}
-              className="w-full px-4 py-2.5 rounded-lg bg-gradient-to-r from-red-600 to-red-700 text-white font-semibold hover:from-red-700 hover:to-red-800 transition-all shadow-md hover:shadow-lg"
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setUserMenuOpen((v) => !v);
+              }}
+              className={
+                'w-full flex items-center gap-2.5 px-2.5 py-2 ' +
+                'rounded-[var(--radius-md)] hover:bg-[var(--surface-hover)] transition-colors'
+              }
             >
-              Cerrar sesión
+              <span
+                className={
+                  'w-7 h-7 rounded-full ' +
+                  'bg-[var(--accent-default)] text-[var(--ink-on-accent)] ' +
+                  'flex items-center justify-center text-xs font-semibold'
+                }
+              >
+                {userInitials(user.name)}
+              </span>
+              <span className="flex-1 min-w-0 text-left">
+                <span className="block text-sm font-medium text-[var(--ink-primary)] truncate">
+                  {user.name}
+                </span>
+                <span className="block text-xs text-[var(--ink-tertiary)] capitalize">
+                  {user.role}
+                </span>
+              </span>
             </button>
+
+            {userMenuOpen && (
+              <div
+                className={
+                  'absolute bottom-full left-3 right-3 mb-1 ' +
+                  'bg-[var(--surface)] border border-[var(--border-default)] ' +
+                  'rounded-[var(--radius-md)] shadow-[var(--shadow-md)] ' +
+                  'p-1'
+                }
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className={
+                    'w-full flex items-center gap-2 px-2.5 py-2 text-sm ' +
+                    'text-[var(--danger)] rounded-[var(--radius-sm)] ' +
+                    'hover:bg-[var(--danger-subtle)] transition-colors'
+                  }
+                >
+                  <LogOut className="w-4 h-4" strokeWidth={1.5} />
+                  Cerrar sesión
+                </button>
+              </div>
+            )}
           </div>
         </aside>
 
-        {/* Main content */}
-        <div className="flex-1 flex flex-col pb-20 md:pb-0">
-          {/* Header - Mobile */}
-          <header className="md:hidden border-b border-emerald-200 dark:border-slate-700 bg-emerald-50 dark:bg-slate-900 shadow-sm p-4 flex justify-between items-center transition-colors duration-300">
-            <AppLogo className="text-emerald-900 dark:text-emerald-300" />
-            <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="text-2xl text-emerald-900 hover:text-emerald-700 dark:text-emerald-200 dark:hover:text-emerald-300 transition-colors"
-              aria-label="Abrir menú"
-            >
-              ☰
-            </button>
-          </header>
-
-          {/* Mobile nav */}
-          {sidebarOpen && (
-            <nav className="md:hidden space-y-1 p-4 bg-emerald-100 dark:bg-slate-800 border-b border-emerald-200 dark:border-slate-700 transition-colors duration-300">
-              {navigation.map((item) => (
-                <Link key={item.href} href={item.href}>
-                  <div
-                    className="px-4 py-3 rounded-lg hover:bg-emerald-200 dark:hover:bg-slate-700 transition-colors flex items-center gap-3 text-emerald-900 dark:text-emerald-100 hover:text-emerald-900 dark:hover:text-emerald-200"
-                    onClick={() => setSidebarOpen(false)}
-                  >
-                    <item.icon className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                    <span className="font-medium">{item.label}</span>
-                  </div>
-                </Link>
-              ))}
-            </nav>
-          )}
-
-          {/* Page content */}
-          <main className="flex-1 p-4 md:p-8">
-            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-2">
-                {showDashboardButton && (
-                  <Link
-                    href="/dashboard"
-                    className="inline-flex items-center gap-2 rounded-full border border-emerald-800 dark:border-emerald-600 bg-emerald-800 dark:bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white dark:text-white shadow-sm transition hover:bg-emerald-900 dark:hover:bg-emerald-600"
-                  >
-                    <ArrowLeftIcon className="w-4 h-4" />
-                    Dashboard
-                  </Link>
-                )}
+        {/* ============ MAIN COLUMN ============ */}
+        <div className="flex-1 flex flex-col md:pl-[240px] pb-16 md:pb-0">
+          {/* Topbar */}
+          <header
+            className={
+              'sticky top-0 z-20 h-14 ' +
+              'bg-[var(--bg-elevated)] border-b border-[var(--border-default)] ' +
+              'flex items-center justify-between gap-3 px-4 md:px-6'
+            }
+          >
+            {/* Mobile logo / Desktop breadcrumb */}
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="md:hidden">
+                <AppLogo />
               </div>
+              <nav
+                aria-label="Breadcrumb"
+                className="hidden md:flex items-center gap-1 text-sm min-w-0"
+              >
+                {breadcrumbs.length === 0 ? (
+                  <span className="text-[var(--ink-tertiary)]">SIGBOVINO</span>
+                ) : (
+                  breadcrumbs.map((c, i) => (
+                    <React.Fragment key={c.href}>
+                      {i > 0 && (
+                        <ChevronRight
+                          className="w-3.5 h-3.5 text-[var(--ink-tertiary)]"
+                          strokeWidth={1.5}
+                        />
+                      )}
+                      {i < breadcrumbs.length - 1 ? (
+                        <Link
+                          href={c.href}
+                          className="text-[var(--ink-tertiary)] hover:text-[var(--ink-secondary)] transition-colors truncate"
+                        >
+                          {c.label}
+                        </Link>
+                      ) : (
+                        <span className="text-[var(--ink-primary)] font-medium truncate">
+                          {c.label}
+                        </span>
+                      )}
+                    </React.Fragment>
+                  ))
+                )}
+              </nav>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {/* ⌘K search hint (placeholder) */}
+              <button
+                type="button"
+                className={
+                  'hidden md:inline-flex items-center gap-2 h-8 px-2.5 ' +
+                  'border border-[var(--border-default)] ' +
+                  'bg-[var(--bg-subtle)] hover:bg-[var(--surface-hover)] ' +
+                  'rounded-[var(--radius-md)] text-xs text-[var(--ink-tertiary)] ' +
+                  'transition-colors'
+                }
+                aria-label="Buscar (Cmd+K)"
+              >
+                <Search className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Buscar</span>
+                <kbd
+                  className={
+                    'ml-1 px-1.5 py-0.5 text-[10px] font-mono ' +
+                    'bg-[var(--surface)] border border-[var(--border-default)] ' +
+                    'rounded text-[var(--ink-tertiary)]'
+                  }
+                >
+                  ⌘K
+                </kbd>
+              </button>
 
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="inline-flex items-center gap-2 rounded-full border border-emerald-800 dark:border-emerald-600 bg-emerald-800 dark:bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white dark:text-white shadow-sm transition hover:bg-emerald-900 dark:hover:bg-emerald-600"
+                className={
+                  'inline-flex items-center justify-center w-8 h-8 ' +
+                  'rounded-[var(--radius-md)] text-[var(--ink-secondary)] ' +
+                  'hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] ' +
+                  'transition-colors'
+                }
+                aria-label={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                title={isDarkMode ? 'Modo claro' : 'Modo oscuro'}
               >
-                {isDarkMode ? <SunIcon className="w-4 h-4" /> : <MoonIcon className="w-4 h-4" />}
-                {isDarkMode ? 'Modo claro' : 'Modo oscuro'}
+                {isDarkMode ? (
+                  <SunIcon className="w-4 h-4" />
+                ) : (
+                  <MoonIcon className="w-4 h-4" />
+                )}
+              </button>
+
+              {/* Mobile avatar (logout via tap) */}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="md:hidden w-7 h-7 rounded-full bg-[var(--accent-default)] text-[var(--ink-on-accent)] text-xs font-semibold flex items-center justify-center"
+                aria-label="Cerrar sesión"
+              >
+                {userInitials(user.name)}
               </button>
             </div>
+          </header>
+
+          {/* Page content */}
+          <main className="flex-1 px-4 md:px-6 py-4 bg-[var(--bg-base)]">
             {children}
           </main>
         </div>
 
-        {/* Bottom nav - Mobile */}
+        {/* ============ BOTTOM NAV (mobile) ============ */}
         <nav
-          className="md:hidden fixed bottom-0 left-0 right-0 border-t border-emerald-200 dark:border-slate-700 bg-emerald-50 dark:bg-slate-900 shadow-lg flex justify-around transition-colors duration-300"
+          className={
+            'md:hidden fixed bottom-0 left-0 right-0 z-20 h-14 ' +
+            'bg-[var(--bg-elevated)] border-t border-[var(--border-default)] ' +
+            'flex items-stretch'
+          }
         >
-          {navigation.slice(0, 5).map((item) => (
-            <Link key={item.href} href={item.href} className="flex-1">
-              <div className="flex flex-col items-center justify-center py-3 text-xs hover:bg-emerald-200 dark:hover:bg-slate-800 transition-colors text-emerald-900 dark:text-emerald-100 hover:text-emerald-900 dark:hover:text-emerald-200">
-                <item.icon className="w-5 h-5 mb-1 text-emerald-600 dark:text-emerald-400" />
-                <span>{item.label}</span>
-              </div>
-          </Link>
-        ))}
-      </nav>
-    </div>
-  </ToastProvider>
+          {primaryNav.slice(0, 5).map((item) => {
+            const active = isActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={
+                  'flex-1 flex flex-col items-center justify-center gap-0.5 ' +
+                  (active
+                    ? 'text-[var(--accent-default)]'
+                    : 'text-[var(--ink-tertiary)] hover:text-[var(--ink-secondary)]')
+                }
+              >
+                <item.icon className="w-4.5 h-4.5" />
+                <span className="text-[10px] font-medium">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </ToastProvider>
+  );
+}
+
+/* ============================================================
+   NavLink — sidebar nav item
+   ============================================================ */
+
+function NavLink({
+  item,
+  active,
+}: {
+  item: NavigationItem;
+  active: boolean;
+}) {
+  return (
+    <Link
+      href={item.href}
+      className={
+        'group flex items-center gap-2.5 px-3 h-8 ' +
+        'rounded-[var(--radius-sm)] text-sm font-medium ' +
+        'transition-colors ' +
+        (active
+          ? 'bg-[var(--surface-active)] text-[var(--ink-primary)]'
+          : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)]')
+      }
+    >
+      <item.icon
+        className={
+          'w-4 h-4 ' +
+          (active
+            ? 'text-[var(--accent-default)]'
+            : 'text-[var(--ink-tertiary)] group-hover:text-[var(--ink-secondary)]')
+        }
+      />
+      <span>{item.label}</span>
+    </Link>
   );
 }

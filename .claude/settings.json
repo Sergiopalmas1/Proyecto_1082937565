@@ -3,7 +3,9 @@
     "allow": [
       "Bash(git pull *)",
       "Bash(grep -E \"\\\\.tsx$\")",
-      "Bash(git -C /Users/jhonatan/Docker/proyectos_usa/proyecto_sergio ls-files)"
+      "Bash(git -C /Users/jhonatan/Docker/proyectos_usa/proyecto_sergio ls-files)",
+      "Bash(node -e ' *)",
+      "Bash(node --env-file=.env.local -e ' *)"
     ]
   }
 }

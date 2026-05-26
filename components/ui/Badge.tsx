@@ -2,23 +2,104 @@
 
 import React from 'react';
 
-interface BadgeProps {
-  variant?: 'default' | 'success' | 'warning' | 'danger' | 'info';
+/**
+ * Badge — Tech-agro / Linear minimal.
+ *
+ * Backwards-compat: `default` is kept as an alias of `neutral`.
+ */
+export type BadgeVariant =
+  | 'neutral'
+  | 'accent'
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'default'; // legacy alias of neutral
+
+export type BadgeSize = 'sm' | 'md';
+
+export interface BadgeProps {
+  variant?: BadgeVariant;
+  size?: BadgeSize;
+  /** Show a small color dot to the left. */
+  dot?: boolean;
+  className?: string;
   children: React.ReactNode;
 }
 
-export function Badge({ variant = 'default', children }: BadgeProps) {
-  const variantStyle = {
-    default: 'bg-slate-100 text-slate-900 border border-slate-300 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-600',
-    success: 'bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-900/30 dark:text-emerald-200 dark:border-emerald-400/50',
-    warning: 'bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-400/50',
-    danger: 'bg-red-100 text-red-800 border border-red-300 dark:bg-red-900/30 dark:text-red-200 dark:border-red-400/50',
-    info: 'bg-blue-100 text-blue-800 border border-blue-300 dark:bg-blue-900/30 dark:text-blue-200 dark:border-blue-400/50',
-  }[variant];
+const sizeMap: Record<BadgeSize, string> = {
+  sm: 'h-5 px-1.5 text-[11px] leading-none gap-1',
+  md: 'h-6 px-2 text-xs leading-none gap-1.5',
+};
+
+const variantMap: Record<Exclude<BadgeVariant, 'default'>, { bg: string; text: string; border: string; dot: string }> = {
+  neutral: {
+    bg: 'bg-[var(--bg-subtle)]',
+    text: 'text-[var(--ink-secondary)]',
+    border: 'border-[var(--border-default)]',
+    dot: 'bg-[var(--ink-tertiary)]',
+  },
+  accent: {
+    bg: 'bg-[var(--accent-subtle)]',
+    text: 'text-[var(--accent-active)] dark:text-[var(--accent-default)]',
+    border: 'border-transparent',
+    dot: 'bg-[var(--accent-default)]',
+  },
+  success: {
+    bg: 'bg-[var(--success-subtle)]',
+    text: 'text-[var(--accent-active)] dark:text-[var(--success)]',
+    border: 'border-transparent',
+    dot: 'bg-[var(--success)]',
+  },
+  warning: {
+    bg: 'bg-[var(--warning-subtle)]',
+    text: 'text-[var(--warning)] dark:text-[var(--warning)]',
+    border: 'border-transparent',
+    dot: 'bg-[var(--warning)]',
+  },
+  danger: {
+    bg: 'bg-[var(--danger-subtle)]',
+    text: 'text-[var(--danger)]',
+    border: 'border-transparent',
+    dot: 'bg-[var(--danger)]',
+  },
+  info: {
+    bg: 'bg-[var(--info-subtle)]',
+    text: 'text-[var(--info-default)]',
+    border: 'border-transparent',
+    dot: 'bg-[var(--info-default)]',
+  },
+};
+
+export function Badge({
+  variant = 'neutral',
+  size = 'md',
+  dot = false,
+  className = '',
+  children,
+}: BadgeProps) {
+  // Legacy alias `default` -> `neutral`
+  const resolvedVariant: Exclude<BadgeVariant, 'default'> =
+    variant === 'default' ? 'neutral' : variant;
+  const v = variantMap[resolvedVariant];
 
   return (
-    <span className={`inline-flex items-center px-3 py-1.5 text-sm font-semibold rounded-full ${variantStyle}`}>
+    <span
+      className={
+        'inline-flex items-center font-medium border ' +
+        'rounded-[var(--radius-sm)] ' +
+        `${sizeMap[size]} ${v.bg} ${v.text} ${v.border} ${className}`
+      }
+    >
+      {dot && (
+        <span
+          aria-hidden
+          className={`inline-block w-1.5 h-1.5 rounded-full ${v.dot}`}
+        />
+      )}
       {children}
     </span>
   );
 }
+
+export default Badge;

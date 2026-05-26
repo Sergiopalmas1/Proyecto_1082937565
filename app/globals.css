@@ -1,39 +1,127 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap');
 @import "tailwindcss";
 
+/* ================================================================
+   SIGBOVINO Design Tokens — Tech-agro / Linear-style minimal
+   ================================================================ */
+
 :root {
-  --background: #eef5ea;
-  --page-background: radial-gradient(circle at top left, rgba(72, 187, 120, 0.12), transparent 22%), linear-gradient(180deg, #f8faf5 0%, #eef5ea 100%);
-  --surface: #ffffff;
-  --surface-soft: #f4faf1;
-  --text-primary: #1f3a13;
-  --text-secondary: #536258;
-  --accent: #2f855a;
-  --accent-soft: rgba(72, 187, 120, 0.16);
-  --border: #d8e3d3;
-  --shadow: 0 24px 80px rgba(47, 133, 90, 0.12);
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-body: 'Manrope', system-ui, sans-serif;
+  /* Backgrounds */
+  --bg-base: #FAFAFA;
+  --bg-elevated: #FFFFFF;
+  --bg-subtle: #F4F4F5;
+  --bg-overlay: rgba(10, 10, 10, 0.6);
+
+  /* Surfaces */
+  --surface: #FFFFFF;
+  --surface-hover: #F8F8F8;
+  --surface-active: #F0F0F0;
+
+  /* Borders */
+  --border-default: #E4E4E7;
+  --border-strong: #D4D4D8;
+  --border-focus: #00D26A;
+
+  /* Text */
+  --ink-primary: #0A0A0A;
+  --ink-secondary: #52525B;
+  --ink-tertiary: #A1A1AA;
+  --ink-on-accent: #0A0A0A;
+
+  /* Accent (verde lime: identidad agro) */
+  --accent-default: #00D26A;
+  --accent-hover: #00B85C;
+  --accent-active: #009A4E;
+  --accent-subtle: #E6FAF1;
+
+  /* Secondary (azul: info / links) */
+  --info-default: #5B7CFA;
+  --info-subtle: #EEF1FE;
+
+  /* States */
+  --success: #00D26A;
+  --success-subtle: #E6FAF1;
+  --warning: #F59E0B;
+  --warning-subtle: #FEF3C7;
+  --danger: #EF4444;
+  --danger-subtle: #FEF2F2;
+
+  /* Effects */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.10);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Legacy bridge tokens (mantienen compatibilidad con tailwind utilities en codebase) */
+  --background: var(--bg-base);
+  --page-background: var(--bg-base);
+  --surface-soft: var(--bg-subtle);
+  --text-primary: var(--ink-primary);
+  --text-secondary: var(--ink-secondary);
+  --accent: var(--accent-default);
+  --accent-soft: var(--accent-subtle);
+  --border: var(--border-default);
+  --shadow: var(--shadow-md);
 }
 
+.dark,
 html.dark {
-  --background: #0f172a;
-  --page-background: radial-gradient(circle at top left, rgba(16, 185, 129, 0.08), transparent 22%), linear-gradient(180deg, #020617 0%, #0f172a 100%);
-  --surface: #111827;
-  --surface-soft: #1f2937;
-  --text-primary: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --accent: #22c55e;
-  --accent-soft: rgba(34, 197, 94, 0.16);
-  --border: #334155;
-  --shadow: 0 24px 80px rgba(15, 23, 42, 0.32);
+  --bg-base: #0A0A0A;
+  --bg-elevated: #111113;
+  --bg-subtle: #18181B;
+  --bg-overlay: rgba(0, 0, 0, 0.7);
+
+  --surface: #111113;
+  --surface-hover: #18181B;
+  --surface-active: #1F1F23;
+
+  --border-default: #27272A;
+  --border-strong: #3F3F46;
+  --border-focus: #00D26A;
+
+  --ink-primary: #FAFAFA;
+  --ink-secondary: #A1A1AA;
+  --ink-tertiary: #71717A;
+  --ink-on-accent: #0A0A0A;
+
+  --accent-default: #00D26A;
+  --accent-hover: #00E676;
+  --accent-active: #00C25F;
+  --accent-subtle: rgba(0, 210, 106, 0.12);
+
+  --info-default: #7C95FF;
+  --info-subtle: rgba(91, 124, 250, 0.12);
+
+  --success: #00D26A;
+  --success-subtle: rgba(0, 210, 106, 0.12);
+  --warning: #F59E0B;
+  --warning-subtle: rgba(245, 158, 11, 0.12);
+  --danger: #F87171;
+  --danger-subtle: rgba(239, 68, 68, 0.12);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.40);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.50);
+
+  /* Legacy bridge */
+  --background: var(--bg-base);
+  --page-background: var(--bg-base);
+  --surface-soft: var(--bg-subtle);
+  --text-primary: var(--ink-primary);
+  --text-secondary: var(--ink-secondary);
+  --accent: var(--accent-default);
+  --accent-soft: var(--accent-subtle);
+  --border: var(--border-default);
+  --shadow: var(--shadow-md);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--text-primary);
-  --font-sans: var(--font-body);
-  --font-mono: var(--font-display);
+  --color-background: var(--bg-base);
+  --color-foreground: var(--ink-primary);
+  --font-sans: var(--font-geist-sans, 'Geist', system-ui, sans-serif);
+  --font-mono: var(--font-geist-mono, 'Geist Mono', ui-monospace, monospace);
 }
 
 html {
@@ -51,48 +139,16 @@ html[data-scroll-behavior="smooth"] {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--page-background);
-  color: var(--text-primary);
-  font-family: var(--font-body), system-ui, sans-serif;
+  background: var(--bg-base);
+  color: var(--ink-primary);
+  font-family: var(--font-geist-sans, 'Geist'), system-ui, -apple-system, sans-serif;
+  font-feature-settings: 'cv11', 'ss01', 'ss03', 'tnum';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-html.dark .bg-white {
-  background-color: var(--surface) !important;
-}
-
-html.dark .bg-white\/20 {
-  background-color: rgba(255, 255, 255, 0.12) !important;
-}
-
-html.dark .bg-gray-50,
-html.dark .bg-slate-50 {
-  background-color: #111827 !important;
-}
-
-html.dark .border-gray-200 {
-  border-color: #334155 !important;
-}
-
-html.dark .border-gray-300 {
-  border-color: #475569 !important;
-}
-
-html.dark .text-gray-900 {
-  color: #e2e8f0 !important;
-}
-
-html.dark .text-gray-700 {
-  color: #cbd5e1 !important;
-}
-
-html.dark .text-gray-600,
-html.dark .text-gray-500,
-html.dark .text-gray-400 {
-  color: #94a3b8 !important;
-}
-
-html.dark .hover\:bg-gray-50:hover {
-  background-color: #1f2937 !important;
+code, kbd, pre, samp, .font-mono {
+  font-family: var(--font-geist-mono, 'Geist Mono'), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 img {
@@ -106,6 +162,69 @@ a {
 }
 
 ::selection {
-  background: rgba(56, 189, 248, 0.35);
-  color: #f8fafc;
+  background: var(--accent-subtle);
+  color: var(--ink-primary);
+}
+
+/* ============================================================
+   Shimmer / Skeleton animation
+   ============================================================ */
+
+@keyframes sigb-shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+.sigb-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-subtle) 0%,
+    var(--surface-hover) 50%,
+    var(--bg-subtle) 100%
+  );
+  background-size: 800px 100%;
+  animation: sigb-shimmer 1.6s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+
+/* ============================================================
+   Focus ring helper (visible only on keyboard nav)
+   ============================================================ */
+
+.sigb-focus-ring:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   Utility: tabular numerics for tables & data
+   ============================================================ */
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ============================================================
+   Scrollbar (subtle, Linear-style)
+   ============================================================ */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 999px;
+  border: 2px solid var(--bg-base);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
 }
