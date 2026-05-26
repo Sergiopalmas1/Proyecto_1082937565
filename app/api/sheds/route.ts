@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth } from '@/lib/withAuth';
+import { withAuth, withRole } from '@/lib/withAuth';
 import { createShedSchema } from '@/lib/validators';
 import { getSheds, createShed } from '@/lib/shedService';
 import { SafeUser } from '@/lib/types';
@@ -23,18 +23,10 @@ export const GET = withAuth(async (request: NextRequest, context: any, user: Saf
 
 /**
  * POST /api/sheds
- * Crear una nueva bodega (solo admin)
+ * Crear una nueva bodega (admin only)
  */
-export const POST = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+export const POST = withRole(['admin'])(async (request: NextRequest, _ctx: unknown, _user: SafeUser) => {
   try {
-    // Solo admin puede crear bodegas
-    if (user.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'No autorizado para crear bodegas' },
-        { status: 403 }
-      );
-    }
-
     const body = await request.json();
 
     // Validar datos de entrada

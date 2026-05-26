@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth } from '@/lib/withAuth';
+import { withAuth, withRole } from '@/lib/withAuth';
 import { updateShedSchema } from '@/lib/validators';
 import { getShedById, updateShed, deleteShed } from '@/lib/shedService';
 import { SafeUser } from '@/lib/types';
@@ -32,18 +32,10 @@ export const GET = withAuth(async (request: NextRequest, context: any, user: Saf
 
 /**
  * PUT /api/sheds/[id]
- * Actualizar una bodega (solo admin)
+ * Actualizar una bodega (admin only)
  */
-export const PUT = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+export const PUT = withRole(['admin'])(async (request: NextRequest, context: any, _user: SafeUser) => {
   try {
-    // Solo admin puede actualizar bodegas
-    if (user.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'No autorizado para actualizar bodegas' },
-        { status: 403 }
-      );
-    }
-
     const { id } = context.params;
     const body = await request.json();
 
@@ -81,18 +73,10 @@ export const PUT = withAuth(async (request: NextRequest, context: any, user: Saf
 
 /**
  * DELETE /api/sheds/[id]
- * Eliminar una bodega (solo admin)
+ * Eliminar una bodega (admin only)
  */
-export const DELETE = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+export const DELETE = withRole(['admin'])(async (request: NextRequest, context: any, _user: SafeUser) => {
   try {
-    // Solo admin puede eliminar bodegas
-    if (user.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'No autorizado para eliminar bodegas' },
-        { status: 403 }
-      );
-    }
-
     const { id } = context.params;
 
     await deleteShed(id);

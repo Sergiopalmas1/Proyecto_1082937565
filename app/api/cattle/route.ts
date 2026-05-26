@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth } from '@/lib/withAuth';
+import { withAuth, withRole } from '@/lib/withAuth';
 import { CattleService } from '@/lib/cattleService';
 import { createCattleSchema, CreateCattleRequest } from '@/lib/validators';
 import { SafeUser } from '@/lib/types';
@@ -22,17 +22,9 @@ export const GET = withAuth(async (request: NextRequest, context: any, user: Saf
   }
 });
 
-// POST /api/cattle - Crea un nuevo animal
-export const POST = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+// POST /api/cattle - Crea un nuevo animal (admin + veterinario)
+export const POST = withRole(['admin', 'veterinario'])(async (request: NextRequest, _ctx: unknown, user: SafeUser) => {
   try {
-    // Solo admin puede crear animales
-    if (user.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'No autorizado. Solo administradores pueden crear animales.' },
-        { status: 403 }
-      );
-    }
-
     const body: CreateCattleRequest = await request.json();
 
     // Validar con Zod

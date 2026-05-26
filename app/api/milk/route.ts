@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth } from '@/lib/withAuth';
+import { withAuth, withRole } from '@/lib/withAuth';
 import { MilkProductionService } from '@/lib/milkProductionService';
 import { createMilkProductionSchema, CreateMilkProductionRequest } from '@/lib/validators';
 
@@ -35,8 +35,8 @@ export const GET = withAuth(async (request: NextRequest, context: any, user: any
   }
 });
 
-// POST /api/milk - Registra nueva producción
-export const POST = withAuth(async (request: NextRequest, context: any, user: any) => {
+// POST /api/milk - Registra nueva producción (admin + operario)
+export const POST = withRole(['admin', 'operario'])(async (request: NextRequest, _ctx: unknown, user: any) => {
   try {
     const body: CreateMilkProductionRequest = await request.json();
 

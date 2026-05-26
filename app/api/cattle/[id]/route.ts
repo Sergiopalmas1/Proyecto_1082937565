@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth } from '@/lib/withAuth';
+import { withAuth, withRole } from '@/lib/withAuth';
 import { CattleService } from '@/lib/cattleService';
 import { updateCattleSchema, statusChangeSchema, UpdateCattleRequest, StatusChangeRequest } from '@/lib/validators';
 import { SafeUser } from '@/lib/types';
@@ -32,19 +32,10 @@ export const GET = withAuth(async (request: NextRequest, context: any, user: Saf
   }
 });
 
-// PUT /api/cattle/[id] - Actualiza un animal
-export const PUT = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+// PUT /api/cattle/[id] - Actualiza un animal (admin + veterinario)
+export const PUT = withRole(['admin', 'veterinario'])(async (request: NextRequest, context: any, user: SafeUser) => {
   try {
     const { id } = context.params;
-
-    // Solo admin puede actualizar animales
-    if (user.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'No autorizado. Solo administradores pueden actualizar animales.' },
-        { status: 403 }
-      );
-    }
-
     const body: UpdateCattleRequest = await request.json();
 
     // Validar con Zod
@@ -108,19 +99,10 @@ export const PUT = withAuth(async (request: NextRequest, context: any, user: Saf
   }
 });
 
-// DELETE /api/cattle/[id] - Elimina un animal
-export const DELETE = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+// DELETE /api/cattle/[id] - Elimina un animal (admin only)
+export const DELETE = withRole(['admin'])(async (request: NextRequest, context: any, user: SafeUser) => {
   try {
     const { id } = context.params;
-
-    // Solo admin puede eliminar animales
-    if (user.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'No autorizado. Solo administradores pueden eliminar animales.' },
-        { status: 403 }
-      );
-    }
-
     await CattleService.deleteCattle(id, user.id);
 
     return NextResponse.json({ message: 'Animal eliminado exitosamente' });
@@ -145,18 +127,10 @@ export const DELETE = withAuth(async (request: NextRequest, context: any, user: 
 // RUTAS ADICIONALES PARA FUNCIONALIDAD ESPECÍFICA
 // ============================================
 
-// PATCH /api/cattle/[id]/status - Cambia el estado de un animal
-export const PATCH = withAuth(async (request: NextRequest, context: any, user: SafeUser) => {
+// PATCH /api/cattle/[id]/status - Cambia el estado de un animal (admin only)
+export const PATCH = withRole(['admin'])(async (request: NextRequest, context: any, user: SafeUser) => {
   try {
     const { id } = context.params;
-
-    if (user.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'No autorizado. Solo administradores pueden cambiar el estado.' },
-        { status: 403 }
-      );
-    }
-
     const body: StatusChangeRequest = await request.json();
     const validatedData = statusChangeSchema.parse(body);
     const cattle = await CattleService.changeCattleStatus(id, validatedData, user.id);
