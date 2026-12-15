@@ -105,8 +105,10 @@ export async function registerVaccination(
 
   // Calcular next_dose_date
   const appliedDate = new Date(vaccinationData.applied_date);
-  const nextDoseDate = new Date(appliedDate);
-  nextDoseDate.setDate(appliedDate.getDate() + vaccineType.periodicity_days);
+  const nextDoseDate = vaccineType.periodicity_days > 0
+    ? new Date(appliedDate)
+    : null;
+  nextDoseDate?.setDate(appliedDate.getDate() + vaccineType.periodicity_days);
 
   // Insertar vacunación
   const { data, error } = await supabase
@@ -117,7 +119,7 @@ export async function registerVaccination(
       vaccine_name: vaccineType.name,
       applied_date: vaccinationData.applied_date,
       dose: vaccinationData.dose,
-      next_dose_date: nextDoseDate.toISOString().split('T')[0],
+      next_dose_date: nextDoseDate?.toISOString().split('T')[0] ?? null,
       applied_by: userId,
       notes: vaccinationData.notes,
     })
@@ -208,8 +210,10 @@ export async function registerMassVaccination(
 
   // Preparar datos para inserción masiva
   const appliedDate = new Date(request.applied_date);
-  const nextDoseDate = new Date(appliedDate);
-  nextDoseDate.setDate(appliedDate.getDate() + vaccineType.periodicity_days);
+  const nextDoseDate = vaccineType.periodicity_days > 0
+    ? new Date(appliedDate)
+    : null;
+  nextDoseDate?.setDate(appliedDate.getDate() + vaccineType.periodicity_days);
 
   const vaccinationsToInsert = validCattle.map(cattle => ({
     cattle_id: cattle.id,
@@ -217,7 +221,7 @@ export async function registerMassVaccination(
     vaccine_name: vaccineType.name,
     applied_date: request.applied_date,
     dose: request.dose,
-    next_dose_date: nextDoseDate.toISOString().split('T')[0],
+    next_dose_date: nextDoseDate?.toISOString().split('T')[0] ?? null,
     applied_by: userId,
     notes: request.notes,
   }));
@@ -270,10 +274,10 @@ export async function getVaccinationAlerts(): Promise<VaccinationAlert[]> {
     .select(`
       cattle_id,
       next_dose_date,
-      vaccine_type_id
-    `)
-    .lte('next_dose_date', limitDateStr)
-    .not('next_dose_date', 'is', null); // No nulos
+      vaccine_type_id,
+      applied_date,
+      created_at
+    `);
 
   if (error) {
     throw new Error(`Error obteniendo alertas: ${error.message}`);
@@ -283,9 +287,29 @@ export async function getVaccinationAlerts(): Promise<VaccinationAlert[]> {
     return [];
   }
 
+  const latestVaccinations = new Map<string, (typeof data)[number]>();
+  data.forEach(vaccination => {
+    const key = `${vaccination.cattle_id}:${vaccination.vaccine_type_id}`;
+    const current = latestVaccinations.get(key);
+    if (
+      !current ||
+      vaccination.applied_date > current.applied_date ||
+      (vaccination.applied_date === current.applied_date && vaccination.created_at > current.created_at)
+    ) {
+      latestVaccinations.set(key, vaccination);
+    }
+  });
+  const dueVaccinations = [...latestVaccinations.values()].filter(
+    vaccination => vaccination.next_dose_date && vaccination.next_dose_date <= limitDateStr
+  );
+
+  if (dueVaccinations.length === 0) {
+    return [];
+  }
+
   // Obtener información de los animales y tipos de vacuna
-  const cattleIds = [...new Set(data.map(item => item.cattle_id))];
-  const vaccineTypeIds = [...new Set(data.map(item => item.vaccine_type_id))];
+  const cattleIds = [...new Set(dueVaccinations.map(item => item.cattle_id))];
+  const vaccineTypeIds = [...new Set(dueVaccinations.map(item => item.vaccine_type_id))];
 
   const [cattleData, vaccineTypeData] = await Promise.all([
     supabase.from('cattle').select('id, code, name, status').in('id', cattleIds),
@@ -300,7 +324,7 @@ export async function getVaccinationAlerts(): Promise<VaccinationAlert[]> {
 
   // Calcular días hasta vencimiento
   const today = new Date();
-  const alerts: VaccinationAlert[] = data
+  const alerts: VaccinationAlert[] = dueVaccinations
     .filter(item => {
       const cattle = cattleMap.get(item.cattle_id);
       return cattle && cattle.status === 'activo';
@@ -316,8 +340,9 @@ export async function getVaccinationAlerts(): Promise<VaccinationAlert[]> {
         cattle_id: item.cattle_id,
         cattle_code: cattle.code,
         cattle_name: cattle.name,
+        vaccine_type_id: item.vaccine_type_id,
         vaccine_type_name: vaccineType.name,
-        next_dose_date: item.next_dose_date,
+        next_dose_date: item.next_dose_date!,
         days_until_due: daysUntilDue,
       };
     });

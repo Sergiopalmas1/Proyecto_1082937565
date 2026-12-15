@@ -4,8 +4,9 @@ import { useState, useEffect, useCallback, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageSkeleton } from '@/components/layout/PageSkeleton';
-import { SyringeIcon, AlertIcon, CheckIcon, PlusIcon } from '@/components/ui/Icons';
-import { SafeUser, VaccineType, VaccinationWithCattle, VaccinationAlert } from '@/lib/types';
+import { Button } from '@/components/ui/Button';
+import { SyringeIcon, AlertIcon, CheckIcon } from '@/components/ui/Icons';
+import { SafeUser, VaccineType, VaccinationAlert } from '@/lib/types';
 
 interface Cattle {
   id: string;
@@ -32,6 +33,7 @@ export default function VaccinationsPage() {
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [massLoading, setMassLoading] = useState(false);
+  const [vaccinatingAlert, setVaccinatingAlert] = useState<string | null>(null);
 
   // Cargar tipos de vacuna
   const loadVaccineTypes = useCallback(async () => {
@@ -205,6 +207,49 @@ export default function VaccinationsPage() {
     }
   };
 
+  const markAlertVaccinated = async (alertItem: VaccinationAlert) => {
+    const alertKey = `${alertItem.cattle_id}:${alertItem.vaccine_type_id}`;
+    setVaccinatingAlert(alertKey);
+
+    const today = new Date();
+    const appliedDateToday = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, '0'),
+      String(today.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    try {
+      const response = await fetch('/api/vaccinations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cattle_id: alertItem.cattle_id,
+          vaccine_type_id: alertItem.vaccine_type_id,
+          applied_date: appliedDateToday,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        alert(error.error || 'Error registrando vacunación');
+        return;
+      }
+
+      setAlerts(previous =>
+        previous.filter(alert =>
+          alert.cattle_id !== alertItem.cattle_id ||
+          alert.vaccine_type_id !== alertItem.vaccine_type_id
+        )
+      );
+      await loadAlerts();
+    } catch (error) {
+      console.error('Error registrando vacunación desde alerta:', error);
+      alert('Error registrando vacunación');
+    } finally {
+      setVaccinatingAlert(null);
+    }
+  };
+
   // Toggle selección de animal
   const toggleCattleSelection = (cattleId: string) => {
     setSelectedCattle(prev =>
@@ -255,15 +300,25 @@ export default function VaccinationsPage() {
               </h3>
               <div className="space-y-2">
                 {alerts.map(alert => (
-                  <div key={`${alert.cattle_id}-${alert.vaccine_type_name}`} className="flex items-center justify-between bg-[var(--surface)] p-3 rounded border border-amber-200 hover:border-amber-400 transition">
+                  <div key={`${alert.cattle_id}-${alert.vaccine_type_id}`} className="flex items-center justify-between gap-3 bg-[var(--surface)] p-3 rounded border border-amber-200 hover:border-amber-400 transition">
                     <div className="flex-1">
                       <span className="font-semibold text-[var(--text-primary)]">{alert.cattle_code}</span>
                       {alert.cattle_name && <span className="text-[var(--text-secondary)]"> - {alert.cattle_name}</span>}
                     </div>
-                    <div className="text-right">
+                    <div className="text-right flex-1">
                       <span className="text-amber-700 font-medium text-sm">{alert.vaccine_type_name}</span>
                       <div className="text-amber-600 text-xs">Vence en {alert.days_until_due} días</div>
                     </div>
+                    <Button
+                      size="sm"
+                      variant="success"
+                      leftIcon={<CheckIcon className="w-4 h-4" />}
+                      loading={vaccinatingAlert === `${alert.cattle_id}:${alert.vaccine_type_id}`}
+                      disabled={vaccinatingAlert !== null}
+                      onClick={() => markAlertVaccinated(alert)}
+                    >
+                      Vacunado
+                    </Button>
                   </div>
                 ))}
               </div>

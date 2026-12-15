@@ -220,6 +220,7 @@ export interface VaccinationAlert {
   cattle_id: string;
   cattle_code: string;
   cattle_name?: string;
+  vaccine_type_id: string;
   vaccine_type_name: string;
   next_dose_date: string;
   days_until_due: number;
