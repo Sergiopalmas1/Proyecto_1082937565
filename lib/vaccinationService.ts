@@ -58,30 +58,30 @@ export async function getVaccinations(cattleId: string): Promise<VaccinationWith
   return data || [];
 }
 
-export async function deleteVaccination(vaccinationId: string, userId: string): Promise<void> {
+export async function deleteVaccinations(vaccinationIds: string[], userId: string): Promise<number> {
   const supabase = createServerSupabaseClient();
-  const { data: deletedVaccination, error: deleteError } = await supabase
+  const { data: deletedVaccinations, error: deleteError } = await supabase
     .from('vaccinations')
     .delete()
-    .eq('id', vaccinationId)
-    .select()
-    .maybeSingle();
+    .in('id', vaccinationIds)
+    .select();
 
   if (deleteError) {
     throw new Error(`Error eliminando vacunación: ${deleteError.message}`);
   }
-  if (!deletedVaccination) {
-    throw new Error('Vacunación no encontrada');
+
+  for (const vaccination of deletedVaccinations ?? []) {
+    await recordAudit({
+      table_name: 'vaccinations',
+      record_id: vaccination.id,
+      action: 'delete',
+      old_values: vaccination,
+      new_values: null,
+      user_id: userId,
+    });
   }
 
-  await recordAudit({
-    table_name: 'vaccinations',
-    record_id: vaccinationId,
-    action: 'delete',
-    old_values: deletedVaccination,
-    new_values: null,
-    user_id: userId,
-  });
+  return deletedVaccinations?.length ?? 0;
 }
 
 /**

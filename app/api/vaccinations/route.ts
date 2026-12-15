@@ -1,5 +1,5 @@
 /**
- * GET/POST /api/vaccinations
+ * GET/POST/DELETE /api/vaccinations
  * Lista y registra vacunaciones
  * Solo para veterinario y admin
  */
@@ -7,7 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth, withRole } from '@/lib/withAuth';
-import { deleteVaccination, getVaccinations, registerVaccination } from '@/lib/vaccinationService';
+import { deleteVaccinations, getVaccinations, registerVaccination } from '@/lib/vaccinationService';
 import { createVaccinationSchema } from '@/lib/validators';
 import { SafeUser } from '@/lib/types';
 
@@ -94,19 +94,38 @@ export const POST = withAuth(withRole(['admin', 'veterinario'])(
 
 export const DELETE = withAuth(withRole(['admin', 'veterinario'])(
   async (request: NextRequest, _context, user: SafeUser) => {
-    const vaccinationId = new URL(request.url).searchParams.get('vaccination_id');
-    const validationResult = z.string().uuid('ID de vacunación inválido').safeParse(vaccinationId);
+    const legacyVaccinationId = new URL(request.url).searchParams.get('vaccination_id');
+    let body: unknown = legacyVaccinationId
+      ? { vaccination_ids: [legacyVaccinationId] }
+      : undefined;
+
+    if (!legacyVaccinationId) {
+      try {
+        body = await request.json();
+      } catch {
+        return NextResponse.json(
+          { success: false, error: 'Solicitud inválida' },
+          { status: 400 }
+        );
+      }
+    }
+
+    const validationResult = z.object({
+      vaccination_ids: z.array(z.string().uuid('ID de vacunación inválido'))
+        .min(1, 'Seleccione al menos una vacunación')
+        .max(100, 'No se pueden eliminar más de 100 vacunaciones a la vez'),
+    }).safeParse(body);
 
     if (!validationResult.success) {
       return NextResponse.json(
-        { success: false, error: 'ID de vacunación inválido' },
+        { success: false, error: 'IDs de vacunación inválidos' },
         { status: 400 }
       );
     }
 
     try {
-      await deleteVaccination(validationResult.data, user.id);
-      return NextResponse.json({ success: true });
+      const deletedCount = await deleteVaccinations(validationResult.data.vaccination_ids, user.id);
+      return NextResponse.json({ success: true, deleted_count: deletedCount });
     } catch (error) {
       console.error('Error eliminando vacunación:', error);
       return NextResponse.json(
@@ -114,7 +133,7 @@ export const DELETE = withAuth(withRole(['admin', 'veterinario'])(
           success: false,
           error: error instanceof Error ? error.message : 'Error interno del servidor',
         },
-        { status: error instanceof Error && error.message === 'Vacunación no encontrada' ? 404 : 500 }
+        { status: 500 }
       );
     }
   }

@@ -6,6 +6,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { Modal } from '@/components/ui/Modal';
 import { SyringeIcon, AlertIcon, CheckIcon } from '@/components/ui/Icons';
 import { SafeUser, VaccineType, VaccinationAlert, VaccinationWithCattle } from '@/lib/types';
 
@@ -36,7 +37,10 @@ export default function VaccinationsPage() {
   const [massLoading, setMassLoading] = useState(false);
   const [vaccinatingAlert, setVaccinatingAlert] = useState<string | null>(null);
   const [deleteLookupLoading, setDeleteLookupLoading] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<VaccinationWithCattle | null>(null);
+  const [vaccinationsToDelete, setVaccinationsToDelete] = useState<VaccinationWithCattle[]>([]);
+  const [selectedVaccinationIds, setSelectedVaccinationIds] = useState<string[]>([]);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deletingVaccination, setDeletingVaccination] = useState(false);
 
   // Cargar tipos de vacuna
@@ -212,7 +216,7 @@ export default function VaccinationsPage() {
   };
 
   const prepareVaccinationDeletion = async () => {
-    if (selectedCattle.length !== 1 || !selectedVaccineType) return;
+    if (selectedCattle.length !== 1) return;
 
     setDeleteLookupLoading(true);
     try {
@@ -223,41 +227,48 @@ export default function VaccinationsPage() {
         return;
       }
 
-      const vaccination = (data.vaccinations as VaccinationWithCattle[]).find(
-        item => item.vaccine_type_id === selectedVaccineType
-      );
-      if (!vaccination) {
-        alert('Este animal no tiene registrada una aplicación de esa vacuna.');
-        return;
-      }
-
-      setDeleteTarget(vaccination);
+      setVaccinationsToDelete(Array.isArray(data.vaccinations) ? data.vaccinations : []);
+      setSelectedVaccinationIds([]);
+      setDeleteModalOpen(true);
     } catch (error) {
-      console.error('Error buscando vacunación para eliminar:', error);
+      console.error('Error buscando vacunaciones para eliminar:', error);
       alert('Error buscando vacunaciones del animal');
     } finally {
       setDeleteLookupLoading(false);
     }
   };
 
+  const toggleVaccinationDeletion = (vaccinationId: string) => {
+    setSelectedVaccinationIds(previous =>
+      previous.includes(vaccinationId)
+        ? previous.filter(id => id !== vaccinationId)
+        : [...previous, vaccinationId]
+    );
+  };
+
   const confirmVaccinationDeletion = async () => {
-    if (!deleteTarget) return;
+    if (selectedVaccinationIds.length === 0) return;
 
     setDeletingVaccination(true);
     try {
-      const response = await fetch(
-        `/api/vaccinations?vaccination_id=${encodeURIComponent(deleteTarget.id)}`,
-        { method: 'DELETE' }
-      );
+      const response = await fetch('/api/vaccinations', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vaccination_ids: selectedVaccinationIds }),
+      });
       const data = await response.json();
       if (!response.ok) {
         alert(data.error || 'Error eliminando vacunación');
         return;
       }
 
-      setDeleteTarget(null);
+      const deletedCount = Number(data.deleted_count) || 0;
+      setDeleteConfirmOpen(false);
+      setDeleteModalOpen(false);
+      setVaccinationsToDelete([]);
+      setSelectedVaccinationIds([]);
       await loadAlerts();
-      alert('Vacunación eliminada exitosamente');
+      alert(`Se eliminaron ${deletedCount} vacunación${deletedCount === 1 ? '' : 'es'}.`);
     } catch (error) {
       console.error('Error eliminando vacunación:', error);
       alert('Error eliminando vacunación');
@@ -519,25 +530,99 @@ export default function VaccinationsPage() {
               variant="danger"
               onClick={prepareVaccinationDeletion}
               loading={deleteLookupLoading}
-              disabled={selectedCattle.length !== 1 || !selectedVaccineType || loading || massLoading}
+              disabled={selectedCattle.length !== 1 || loading || massLoading}
             >
               Eliminar
             </Button>
           </div>
         </div>
       </div>
-      <ConfirmDialog
-        open={deleteTarget !== null}
+      <Modal
+        isOpen={deleteModalOpen}
         onClose={() => {
-          if (!deletingVaccination) setDeleteTarget(null);
+          if (!deletingVaccination) setDeleteModalOpen(false);
+        }}
+        title={`Vacunas de ${cattle.find(animal => animal.id === selectedCattle[0])?.code ?? 'animal'}`}
+        actions={(
+          <>
+            <Button
+              variant="ghost"
+              onClick={() => setDeleteModalOpen(false)}
+              disabled={deletingVaccination}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => setDeleteConfirmOpen(true)}
+              disabled={
+                selectedVaccinationIds.length === 0 ||
+                selectedVaccinationIds.length > 100 ||
+                deletingVaccination
+              }
+            >
+              Eliminar seleccionadas ({selectedVaccinationIds.length})
+            </Button>
+          </>
+        )}
+        size="lg"
+      >
+        {vaccinationsToDelete.length === 0 ? (
+          <p className="text-sm text-[var(--ink-secondary)]">
+            Este animal no tiene vacunaciones registradas.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {vaccinationsToDelete.length > 100 && (
+              <p className="text-sm text-[var(--ink-secondary)]">
+                Puedes eliminar hasta 100 vacunas por operación.
+              </p>
+            )}
+            <label className="flex items-center gap-2 rounded border border-[var(--border-default)] p-3 font-medium">
+              <input
+                type="checkbox"
+                checked={selectedVaccinationIds.length === vaccinationsToDelete.length}
+                onChange={() => setSelectedVaccinationIds(
+                  selectedVaccinationIds.length === vaccinationsToDelete.length
+                    ? []
+                    : vaccinationsToDelete.map(vaccination => vaccination.id)
+                )}
+              />
+              Seleccionar todas ({vaccinationsToDelete.length})
+            </label>
+            {vaccinationsToDelete.map(vaccination => (
+              <label
+                key={vaccination.id}
+                className="flex items-start gap-3 rounded border border-[var(--border-default)] p-3 hover:bg-[var(--surface-hover)]"
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedVaccinationIds.includes(vaccination.id)}
+                  onChange={() => toggleVaccinationDeletion(vaccination.id)}
+                  className="mt-1"
+                />
+                <span>
+                  <span className="block font-medium">{vaccination.vaccine_name}</span>
+                  <span className="block text-sm text-[var(--ink-secondary)]">
+                    Aplicada el {vaccination.applied_date}
+                    {vaccination.dose ? ` · Dosis: ${vaccination.dose}` : ''}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+      </Modal>
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        onClose={() => {
+          if (!deletingVaccination) setDeleteConfirmOpen(false);
         }}
         onConfirm={confirmVaccinationDeletion}
-        title="Eliminar vacunación"
-        description={deleteTarget
-          ? `Se eliminará del historial la aplicación de ${deleteTarget.vaccine_name} para ${deleteTarget.cattle.code}, registrada el ${deleteTarget.applied_date}${deleteTarget.dose ? ` (dosis: ${deleteTarget.dose})` : ''}. Esta acción no se puede deshacer.`
-          : undefined}
+        title="Eliminar vacunaciones"
+        description={`Se eliminarán ${selectedVaccinationIds.length} vacunación${selectedVaccinationIds.length === 1 ? '' : 'es'} seleccionada${selectedVaccinationIds.length === 1 ? '' : 's'} del historial. Esta acción no se puede deshacer.`}
         variant="danger"
-        confirmLabel="Eliminar vacunación"
+        confirmLabel="Eliminar"
       />
     </AppLayout>
   );
