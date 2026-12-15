@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageSkeleton } from '@/components/layout/PageSkeleton';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SyringeIcon, AlertIcon, CheckIcon } from '@/components/ui/Icons';
-import { SafeUser, VaccineType, VaccinationAlert } from '@/lib/types';
+import { SafeUser, VaccineType, VaccinationAlert, VaccinationWithCattle } from '@/lib/types';
 
 interface Cattle {
   id: string;
@@ -34,6 +35,9 @@ export default function VaccinationsPage() {
   const [loading, setLoading] = useState(false);
   const [massLoading, setMassLoading] = useState(false);
   const [vaccinatingAlert, setVaccinatingAlert] = useState<string | null>(null);
+  const [deleteLookupLoading, setDeleteLookupLoading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<VaccinationWithCattle | null>(null);
+  const [deletingVaccination, setDeletingVaccination] = useState(false);
 
   // Cargar tipos de vacuna
   const loadVaccineTypes = useCallback(async () => {
@@ -161,7 +165,7 @@ export default function VaccinationsPage() {
 
   // Registrar vacunación masiva
   const registerMassVaccination = async () => {
-    if (selectedCattle.length === 0 || !selectedVaccineType) return;
+    if (eligibleSelectedCattle.length === 0 || !selectedVaccineType) return;
 
     setMassLoading(true);
     try {
@@ -169,7 +173,7 @@ export default function VaccinationsPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          cattle_ids: selectedCattle,
+          cattle_ids: eligibleSelectedCattle,
           vaccine_type_id: selectedVaccineType,
           applied_date: appliedDate,
           dose: dose || undefined,
@@ -204,6 +208,61 @@ export default function VaccinationsPage() {
       alert('Error en vacunación masiva');
     } finally {
       setMassLoading(false);
+    }
+  };
+
+  const prepareVaccinationDeletion = async () => {
+    if (selectedCattle.length !== 1 || !selectedVaccineType) return;
+
+    setDeleteLookupLoading(true);
+    try {
+      const response = await fetch(`/api/vaccinations?cattle_id=${encodeURIComponent(selectedCattle[0])}`);
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error || 'Error buscando vacunaciones del animal');
+        return;
+      }
+
+      const vaccination = (data.vaccinations as VaccinationWithCattle[]).find(
+        item => item.vaccine_type_id === selectedVaccineType
+      );
+      if (!vaccination) {
+        alert('Este animal no tiene registrada una aplicación de esa vacuna.');
+        return;
+      }
+
+      setDeleteTarget(vaccination);
+    } catch (error) {
+      console.error('Error buscando vacunación para eliminar:', error);
+      alert('Error buscando vacunaciones del animal');
+    } finally {
+      setDeleteLookupLoading(false);
+    }
+  };
+
+  const confirmVaccinationDeletion = async () => {
+    if (!deleteTarget) return;
+
+    setDeletingVaccination(true);
+    try {
+      const response = await fetch(
+        `/api/vaccinations?vaccination_id=${encodeURIComponent(deleteTarget.id)}`,
+        { method: 'DELETE' }
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error || 'Error eliminando vacunación');
+        return;
+      }
+
+      setDeleteTarget(null);
+      await loadAlerts();
+      alert('Vacunación eliminada exitosamente');
+    } catch (error) {
+      console.error('Error eliminando vacunación:', error);
+      alert('Error eliminando vacunación');
+    } finally {
+      setDeletingVaccination(false);
     }
   };
 
@@ -261,9 +320,12 @@ export default function VaccinationsPage() {
 
   // Filtrar animales según restricción de sexo de la vacuna
   const selectedVaccine = vaccineTypes.find(v => v.id === selectedVaccineType);
-  const filteredCattle = selectedVaccine?.allowed_sex
-    ? cattle.filter(c => c.sex === selectedVaccine.allowed_sex)
-    : cattle;
+  const eligibleCattleIds = new Set(
+    selectedVaccine?.allowed_sex
+      ? cattle.filter(animal => animal.sex === selectedVaccine.allowed_sex).map(animal => animal.id)
+      : cattle.map(animal => animal.id)
+  );
+  const eligibleSelectedCattle = selectedCattle.filter(id => eligibleCattleIds.has(id));
 
   if (authLoading || !user) {
     return (
@@ -396,7 +458,7 @@ export default function VaccinationsPage() {
             <div className="bg-blue-50 border border-blue-200 rounded p-3 mb-4">
               <p className="text-blue-800 text-sm">
                 ℹ️ Esta vacuna solo puede aplicarse a {selectedVaccine.allowed_sex === 'hembra' ? 'hembras' : 'machos'}.
-                Los animales de otro sexo han sido filtrados.
+                Los animales de otro sexo no se incluirán al vacunar, pero se pueden seleccionar para corregir registros anteriores.
               </p>
             </div>
           )}
@@ -407,11 +469,11 @@ export default function VaccinationsPage() {
               Seleccionar Animales ({selectedCattle.length} seleccionados)
             </h3>
             <div className="max-h-60 overflow-y-auto border border-gray-300 rounded p-2">
-              {filteredCattle.length === 0 ? (
-                <p className="text-gray-500 text-sm">No hay animales disponibles para esta vacuna</p>
+              {cattle.length === 0 ? (
+                <p className="text-gray-500 text-sm">No hay animales activos disponibles</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {filteredCattle.map(animal => (
+                  {cattle.map(animal => (
                     <label key={animal.id} className="flex items-center space-x-2 p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded cursor-pointer">
                       <input
                         type="checkbox"
@@ -425,6 +487,9 @@ export default function VaccinationsPage() {
                         </code>
                         {animal.name && <span className="text-[var(--text-secondary)] ml-1">{animal.name}</span>}
                         <span className="text-xs text-[var(--text-secondary)] ml-1">({animal.sex})</span>
+                        {selectedVaccine?.allowed_sex && animal.sex !== selectedVaccine.allowed_sex && (
+                          <span className="text-xs text-amber-700 ml-1">No compatible para vacunar</span>
+                        )}
                       </div>
                     </label>
                   ))}
@@ -436,23 +501,44 @@ export default function VaccinationsPage() {
           {/* Botones de acción */}
           <div className="flex space-x-4">
             <button
-              onClick={() => selectedCattle.forEach(id => registerVaccination(id))}
-              disabled={selectedCattle.length === 0 || !selectedVaccineType || loading}
+              onClick={() => eligibleSelectedCattle.forEach(id => registerVaccination(id))}
+              disabled={eligibleSelectedCattle.length === 0 || !selectedVaccineType || loading}
               className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Registrando...' : `Vacunar Individual (${selectedCattle.length})`}
+              {loading ? 'Registrando...' : `Vacunar Individual (${eligibleSelectedCattle.length})`}
             </button>
 
             <button
               onClick={registerMassVaccination}
-              disabled={selectedCattle.length === 0 || !selectedVaccineType || massLoading}
+              disabled={eligibleSelectedCattle.length === 0 || !selectedVaccineType || massLoading}
               className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {massLoading ? 'Procesando...' : `Vacunar Masiva (${selectedCattle.length})`}
+              {massLoading ? 'Procesando...' : `Vacunar Masiva (${eligibleSelectedCattle.length})`}
             </button>
+            <Button
+              variant="danger"
+              onClick={prepareVaccinationDeletion}
+              loading={deleteLookupLoading}
+              disabled={selectedCattle.length !== 1 || !selectedVaccineType || loading || massLoading}
+            >
+              Eliminar
+            </Button>
           </div>
         </div>
       </div>
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onClose={() => {
+          if (!deletingVaccination) setDeleteTarget(null);
+        }}
+        onConfirm={confirmVaccinationDeletion}
+        title="Eliminar vacunación"
+        description={deleteTarget
+          ? `Se eliminará del historial la aplicación de ${deleteTarget.vaccine_name} para ${deleteTarget.cattle.code}, registrada el ${deleteTarget.applied_date}${deleteTarget.dose ? ` (dosis: ${deleteTarget.dose})` : ''}. Esta acción no se puede deshacer.`
+          : undefined}
+        variant="danger"
+        confirmLabel="Eliminar vacunación"
+      />
     </AppLayout>
   );
 }

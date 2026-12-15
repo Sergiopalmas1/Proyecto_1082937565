@@ -5,8 +5,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { withAuth, withRole } from '@/lib/withAuth';
-import { getVaccinations, registerVaccination } from '@/lib/vaccinationService';
+import { deleteVaccination, getVaccinations, registerVaccination } from '@/lib/vaccinationService';
 import { createVaccinationSchema } from '@/lib/validators';
 import { SafeUser } from '@/lib/types';
 
@@ -86,6 +87,34 @@ export const POST = withAuth(withRole(['admin', 'veterinario'])(
           error: error instanceof Error ? error.message : 'Error interno del servidor',
         },
         { status: statusCode }
+      );
+    }
+  }
+));
+
+export const DELETE = withAuth(withRole(['admin', 'veterinario'])(
+  async (request: NextRequest, _context, user: SafeUser) => {
+    const vaccinationId = new URL(request.url).searchParams.get('vaccination_id');
+    const validationResult = z.string().uuid('ID de vacunación inválido').safeParse(vaccinationId);
+
+    if (!validationResult.success) {
+      return NextResponse.json(
+        { success: false, error: 'ID de vacunación inválido' },
+        { status: 400 }
+      );
+    }
+
+    try {
+      await deleteVaccination(validationResult.data, user.id);
+      return NextResponse.json({ success: true });
+    } catch (error) {
+      console.error('Error eliminando vacunación:', error);
+      return NextResponse.json(
+        {
+          success: false,
+          error: error instanceof Error ? error.message : 'Error interno del servidor',
+        },
+        { status: error instanceof Error && error.message === 'Vacunación no encontrada' ? 404 : 500 }
       );
     }
   }

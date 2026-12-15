@@ -48,13 +48,40 @@ export async function getVaccinations(cattleId: string): Promise<VaccinationWith
       vaccine_type:vaccine_type_id(*)
     `)
     .eq('cattle_id', cattleId)
-    .order('applied_date', { ascending: false });
+    .order('applied_date', { ascending: false })
+    .order('created_at', { ascending: false });
 
   if (error) {
     throw new Error(`Error obteniendo vacunaciones: ${error.message}`);
   }
 
   return data || [];
+}
+
+export async function deleteVaccination(vaccinationId: string, userId: string): Promise<void> {
+  const supabase = createServerSupabaseClient();
+  const { data: deletedVaccination, error: deleteError } = await supabase
+    .from('vaccinations')
+    .delete()
+    .eq('id', vaccinationId)
+    .select()
+    .maybeSingle();
+
+  if (deleteError) {
+    throw new Error(`Error eliminando vacunación: ${deleteError.message}`);
+  }
+  if (!deletedVaccination) {
+    throw new Error('Vacunación no encontrada');
+  }
+
+  await recordAudit({
+    table_name: 'vaccinations',
+    record_id: vaccinationId,
+    action: 'delete',
+    old_values: deletedVaccination,
+    new_values: null,
+    user_id: userId,
+  });
 }
 
 /**
